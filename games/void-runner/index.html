@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>VOID RUNNER</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Void Runner 3D Viewport"></canvas>
+
+    <!-- Subtle vignette / damage tint overlay -->
+    <div id="screen-vignette"></div>
+
+    <!-- Active Play HUD (non-blocking) -->
+    <div id="hud" class="hidden">
+      <!-- Top Left: Score & Wave -->
+      <div class="hud-panel hud-top-left">
+        <div class="hud-stat-row">
+          <div class="hud-stat">
+            <span class="hud-label">SCORE</span>
+            <span id="hud-score" class="hud-value mono">0</span>
+          </div>
+          <div class="hud-divider"></div>
+          <div class="hud-stat">
+            <span class="hud-label">WAVE</span>
+            <span id="hud-wave" class="hud-value hud-cyan mono">0</span>
+          </div>
+          <div class="hud-divider"></div>
+          <div class="hud-stat">
+            <span class="hud-label">FOES</span>
+            <span id="hud-enemies" class="hud-value hud-magenta mono">0</span>
+          </div>
+        </div>
+        <div id="hud-combo-wrap" class="combo-wrap hidden">
+          <span id="hud-combo" class="combo-badge mono">×1</span>
+          <div class="combo-track">
+            <div id="hud-combo-bar" class="combo-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Right: Mini-Radar & Controls -->
+      <div class="hud-top-right">
+        <div class="hud-quick-btns">
+          <button id="btn-hud-tutorial" class="icon-btn" title="Replay Tutorial" type="button">? Tutorial</button>
+          <button id="btn-hud-mute" class="icon-btn" title="Mute Audio (M)" type="button">SFX ON</button>
+          <button id="btn-hud-pause" class="icon-btn" title="Pause (Esc)" type="button">II</button>
+        </div>
+        <canvas id="radar-canvas" width="136" height="136"></canvas>
+      </div>
+
+      <!-- Tutorial Banner (top center, never obscures crosshair) -->
+      <div id="tutorial-banner" class="hidden">
+        <div class="tut-head">
+          <div class="tut-pips">
+            <span class="tut-pip active" data-step="1">1</span>
+            <span class="tut-pip" data-step="2">2</span>
+            <span class="tut-pip" data-step="3">3</span>
+          </div>
+          <span class="tut-tag">TRAINING RANGE</span>
+          <button id="btn-skip-tutorial" class="skip-btn" type="button">Skip Tutorial</button>
+        </div>
+        <div id="tut-text" class="tut-text">Click to lock mouse (or use ←/→) and look at the glowing Cyan Target.</div>
+        <div id="tut-progress" class="tut-progress"></div>
+      </div>
+
+      <!-- Center Banner (Wave incoming / Weapons Hot / Overcharge) -->
+      <div id="center-banner" class="hidden">
+        <div id="banner-kicker" class="banner-kicker"></div>
+        <div id="banner-title" class="banner-title"></div>
+      </div>
+
+      <!-- Bottom Left: Vitals -->
+      <div class="hud-panel hud-bottom-left">
+        <div class="vital-row">
+          <span class="vital-label shield-text">SHLD</span>
+          <div class="bar-track bar-shield">
+            <div id="bar-shield-fill" class="bar-fill shield-fill"></div>
+          </div>
+          <span id="val-shield" class="vital-num mono">50</span>
+        </div>
+        <div class="vital-row">
+          <span class="vital-label hp-text">HULL</span>
+          <div class="bar-track bar-hp">
+            <div id="bar-hp-fill" class="bar-fill hp-fill"></div>
+          </div>
+          <span id="val-hp" class="vital-num mono">100</span>
+        </div>
+        <div class="dash-row">
+          <span class="vital-label dash-text">DASH</span>
+          <div class="bar-track bar-dash">
+            <div id="bar-dash-fill" class="bar-fill dash-fill"></div>
+          </div>
+          <span id="val-dash" class="dash-key mono">SHIFT</span>
+        </div>
+      </div>
+
+      <!-- Bottom Center: Overcharge & Control Hint -->
+      <div class="hud-bottom-center">
+        <div id="overcharge-badge" class="overcharge-badge hidden">
+          ⚡ OVERCHARGE <span id="overcharge-timer" class="mono">7.0s</span>
+        </div>
+        <div id="lock-hint" class="lock-hint hidden">
+          Click viewport to lock mouse • or use <kbd>←</kbd><kbd>→</kbd> to turn • <kbd>F</kbd> fire
+        </div>
+      </div>
+
+      <!-- Bottom Right: Weapons & Ammo -->
+      <div class="hud-panel hud-bottom-right">
+        <div class="ammo-readout">
+          <span id="weapon-name" class="weapon-name">RAIL REVOLVER</span>
+          <div class="ammo-nums">
+            <span id="ammo-cur" class="ammo-cur mono">6</span>
+            <span class="ammo-sep">/</span>
+            <span id="ammo-max" class="ammo-max mono">6</span>
+          </div>
+          <div id="reload-hint" class="reload-hint hidden">RELOADING...</div>
+        </div>
+        <div class="weapon-slots">
+          <button class="w-slot active" data-w="0" type="button">
+            <span class="w-key">1</span>
+            <span class="w-short">RAIL</span>
+          </button>
+          <button class="w-slot" data-w="1" type="button">
+            <span class="w-key">2</span>
+            <span class="w-short">SHOT</span>
+          </button>
+          <button class="w-slot" data-w="2" type="button">
+            <span class="w-key">3</span>
+            <span class="w-short">PULSE</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="title-overlay" class="modal-overlay">
+      <div class="title-card">
+        <div class="title-badge">CYBER-CATHEDRAL ARENA FPS</div>
+        <h1 class="title-logo">VOID <span>RUNNER</span></h1>
+        <p class="title-sub">Purge the Obsidian Sanctum. Chain kills. Dash through fire.</p>
+
+        <div class="best-strip">
+          <div class="best-item">
+            <span class="best-label">BEST SCORE</span>
+            <span id="title-best-score" class="best-val mono">0</span>
+          </div>
+          <div class="best-sep"></div>
+          <div class="best-item">
+            <span class="best-label">BEST WAVE</span>
+            <span id="title-best-wave" class="best-val mono">0</span>
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <button id="btn-play" class="btn btn-primary" type="button">ENTER ARENA</button>
+          <button id="btn-title-tutorial" class="btn btn-secondary" type="button">? Tutorial</button>
+        </div>
+
+        <div class="controls-grid">
+          <span><kbd>WASD</kbd> Move</span>
+          <span><kbd>Mouse</kbd> / <kbd>←→</kbd> Look</span>
+          <span><kbd>Click</kbd> / <kbd>F</kbd> Fire</span>
+          <span><kbd>Shift</kbd> Dash</span>
+          <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> / Scroll</span>
+          <span><kbd>R</kbd> Reload</span>
+          <span><kbd>Esc</kbd> Pause</span>
+          <span><kbd>M</kbd> Mute</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-kicker">SYSTEM HALTED</div>
+        <h2 class="modal-title">PAUSED</h2>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
+          <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART</button>
+          <button id="btn-pause-tutorial" class="btn btn-secondary" type="button">? Tutorial</button>
+          <button id="btn-pause-mute" class="btn btn-ghost" type="button">Audio: ON</button>
+        </div>
+        <div class="controls-grid compact">
+          <span><kbd>WASD</kbd> Move</span>
+          <span><kbd>←→</kbd> Turn</span>
+          <span><kbd>Click/F</kbd> Fire</span>
+          <span><kbd>Shift</kbd> Dash</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="modal-overlay hidden">
+      <div class="modal-card gameover-card">
+        <div class="modal-kicker crimson">SIGNAL SEVERED</div>
+        <h2 class="modal-title">RUN TERMINATED</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-k">SCORE</span>
+            <span id="go-score" class="stat-v mono">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-k">WAVE</span>
+            <span id="go-wave" class="stat-v cyan mono">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-k">KILLS</span>
+            <span id="go-kills" class="stat-v mono">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-k">BEST</span>
+            <span id="go-best" class="stat-v gold mono">0</span>
+          </div>
+        </div>
+        <div id="go-new-best" class="new-best hidden">★ NEW RECORD</div>
+        <div class="modal-actions">
+          <button id="btn-retry" class="btn btn-primary" type="button">DEPLOY AGAIN (R)</button>
+          <button id="btn-go-tutorial" class="btn btn-secondary" type="button">? Tutorial</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

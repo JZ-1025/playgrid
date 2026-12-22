@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAGNETIC MONKS — Dual-Polarity Temple Floater</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="stage-wrapper" class="stage-wrapper">
+    <div id="stage" class="stage">
+      <canvas id="game-canvas" width="1280" height="720" aria-label="Magnetic Monks game canvas"></canvas>
+
+      <!-- Top Floating HUD -->
+      <header id="hud" class="hud hidden">
+        <div class="hud-left">
+          <div class="chamber-badge">
+            <span id="hud-chamber-num" class="chamber-num">01 / 12</span>
+            <span class="badge-sep">·</span>
+            <span id="hud-chamber-name" class="chamber-name">Push &amp; Pull</span>
+          </div>
+          <div id="hud-polarity" class="polarity-pill polarity-n" title="Press Space or Click to flip polarity">
+            <span class="polarity-dot"></span>
+            <span id="hud-polarity-label">NORTH · MINT</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div id="hud-relic" class="hud-stat relic-pill" title="Jade Relics collected across all 12 chambers">
+            <span class="relic-gem">◆</span>
+            <span id="hud-relic-count">0 / 12</span>
+          </div>
+          <button id="btn-tutorial" class="hud-btn hud-btn-accent" type="button" title="Replay Guided Tutorial & Polarity Guide">? Tutorial</button>
+          <button id="btn-chambers" class="hud-btn" type="button" title="Open Chamber Select (Tab)">Chambers</button>
+          <button id="btn-restart" class="hud-btn" type="button" title="Quick Reset Chamber (R)">↻ R</button>
+          <button id="btn-mute" class="hud-btn" type="button" title="Toggle Audio (M)">♪ On</button>
+        </div>
+      </header>
+
+      <!-- Bottom Subtle Control Hint Bar -->
+      <div id="controls-bar" class="controls-bar hidden">
+        <span><kbd>Space</kbd> / <kbd>Click</kbd> Flip Polarity</span>
+        <span class="dot-sep">•</span>
+        <span><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Air Nudge</span>
+        <span class="dot-sep">•</span>
+        <span><kbd>R</kbd> Reset</span>
+        <span class="dot-sep">•</span>
+        <span><kbd>M</kbd> Mute</span>
+      </div>
+
+      <!-- Title Overlay -->
+      <section id="title-overlay" class="overlay">
+        <div class="panel title-panel">
+          <div class="emblem" aria-hidden="true">
+            <div class="emblem-ring ring-n"></div>
+            <div class="emblem-ring ring-s"></div>
+            <div class="emblem-core"></div>
+          </div>
+          <p class="eyebrow">SANCTUARY OF DUAL POLARITY</p>
+          <h1 class="game-title">MAGNETIC MONKS</h1>
+          <p class="subtitle">
+            Levitate through 12 obsidian temple chambers by flipping between
+            <span class="txt-n">NORTH (Mint)</span> and <span class="txt-s">SOUTH (Amber)</span>.
+          </p>
+
+          <div class="rule-strip">
+            <div class="rule-card rule-repel">
+              <div class="rule-icons">
+                <span class="orb orb-n">N</span>
+                <span class="rule-arrow">⇄</span>
+                <span class="orb orb-n">N</span>
+              </div>
+              <strong>SAME COLOR REPELS</strong>
+              <span>Catapults you away</span>
+            </div>
+            <div class="rule-card rule-attract">
+              <div class="rule-icons">
+                <span class="orb orb-n">N</span>
+                <span class="rule-arrow">→←</span>
+                <span class="orb orb-s">S</span>
+              </div>
+              <strong>OPPOSITE ATTRACTS</strong>
+              <span>Pulls &amp; slings you in</span>
+            </div>
+          </div>
+
+          <div class="title-actions">
+            <button id="btn-play" class="btn-primary" type="button">ENTER SANCTUARY</button>
+            <button id="btn-title-tutorial" class="btn-secondary" type="button">? Guided Tutorial</button>
+            <button id="btn-title-chambers" class="btn-secondary" type="button">12 Chambers</button>
+          </div>
+          <p class="title-footnote">
+            <kbd>Space</kbd> or <kbd>Click</kbd> to flip polarity &nbsp;·&nbsp; <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> subtle air nudge
+          </p>
+        </div>
+      </section>
+
+      <!-- Interactive Tutorial & Guide Modal -->
+      <section id="tutorial-modal" class="overlay hidden">
+        <div class="panel modal-panel">
+          <p class="eyebrow">SANCTUARY SCROLL</p>
+          <h2 class="modal-title">The Way of Polarity</h2>
+          <div class="guide-grid">
+            <div class="guide-item">
+              <span class="guide-badge badge-n">REPEL</span>
+              <div>
+                <strong>Same Color Pushes Away</strong>
+                <p>Mint near Mint (or Amber near Amber) blasts you outward. Flip right next to a pole to slingshot across wide chasms!</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-badge badge-s">ATTRACT</span>
+              <div>
+                <strong>Opposite Color Pulls In</strong>
+                <p>Mint near Amber pulls you smoothly in — use attraction to cross gaps, orbit swinging pendulums, and cling beneath magnetic ceilings.</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-badge badge-gate">GATES</span>
+              <div>
+                <strong>Phase Gates &amp; Steering</strong>
+                <p>Match a Phase Gate's color to glide right through it. Use <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> for gentle air control at any time.</p>
+              </div>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-replay-guided" class="btn-primary" type="button">Play Guided Chambers (1–2)</button>
+            <button id="btn-close-tutorial" class="btn-secondary" type="button">Resume</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chamber Clear Overlay -->
+      <section id="clear-overlay" class="overlay hidden">
+        <div class="panel clear-panel">
+          <p id="clear-eyebrow" class="eyebrow">CHAMBER CLEARED</p>
+          <h2 id="clear-title" class="modal-title">Push &amp; Pull</h2>
+          <div class="clear-stats">
+            <div class="stat-box">
+              <span class="stat-label">TIME</span>
+              <span id="clear-time" class="stat-value">0.0s</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">FLIPS</span>
+              <span id="clear-flips" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">JADE RELIC</span>
+              <span id="clear-relic" class="stat-value">◆ Claimed</span>
+            </div>
+          </div>
+          <p id="clear-victory-msg" class="victory-msg hidden"></p>
+          <div class="modal-actions">
+            <button id="btn-next-chamber" class="btn-primary" type="button">NEXT CHAMBER (Space)</button>
+            <button id="btn-replay-chamber" class="btn-secondary" type="button">Replay (R)</button>
+            <button id="btn-clear-chambers" class="btn-secondary" type="button">Chambers</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chamber Select Slide-Over Drawer -->
+      <aside id="drawer-backdrop" class="drawer-backdrop hidden">
+        <div id="chamber-drawer" class="drawer" role="dialog" aria-label="Chamber Select">
+          <div class="drawer-header">
+            <div>
+              <p class="eyebrow">TEMPLE SANCTUARIES</p>
+              <h2 class="drawer-title">Chamber Select</h2>
+            </div>
+            <button id="btn-close-drawer" class="icon-close" type="button" aria-label="Close Chamber Select">✕</button>
+          </div>
+          <div class="drawer-summary">
+            <span id="drawer-cleared-count">0 / 12 Cleared</span>
+            <span class="dot-sep">•</span>
+            <span id="drawer-relic-count" class="txt-n">◆ 0 / 12 Relics</span>
+          </div>
+          <div id="chamber-list" class="chamber-list"></div>
+          <div class="drawer-footer">
+            <button id="btn-drawer-tutorial" class="btn-secondary btn-small" type="button">? Replay Guided Tutorial</button>
+            <button id="btn-reset-save" class="btn-danger btn-small" type="button">Reset Progress</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

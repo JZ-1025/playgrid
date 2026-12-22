@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CHRONO BREAKER — 360° Orbital Citadel Brick-Breaker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Chrono Breaker Game Arena"></canvas>
+
+    <!-- Left HUD Wing -->
+    <aside id="hud-left" class="hud-wing hidden" aria-label="Score and Citadel Status">
+      <div class="hud-card score-card">
+        <div class="hud-label">SCORE</div>
+        <div id="hud-score" class="hud-value mono">0</div>
+        <div class="hud-sub-row">
+          <span class="hud-sub-label">BEST</span>
+          <span id="hud-best" class="hud-sub-value mono">0</span>
+        </div>
+        <div id="hud-combo" class="combo-badge hidden">x1 COMBO</div>
+      </div>
+
+      <div class="hud-card stage-card">
+        <div class="stage-top-row">
+          <span id="hud-stage-num" class="hud-label accent-cyan">STAGE 1 / 10</span>
+          <span id="hud-stage-tag" class="stage-tag hidden">BOSS</span>
+        </div>
+        <div id="hud-stage-name" class="stage-name">OUTER GATE</div>
+
+        <div class="meter-block">
+          <div class="meter-header">
+            <span class="hud-sub-label">CORE REACTOR</span>
+            <span id="hud-core-text" class="hud-sub-value mono">3 / 3</span>
+          </div>
+          <div class="meter-track core-track">
+            <div id="hud-core-bar" class="meter-fill core-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="hud-sub-row bricks-row">
+          <span class="hud-sub-label">CITADEL BRICKS</span>
+          <span id="hud-bricks" class="hud-sub-value mono">16</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right HUD Wing -->
+    <aside id="hud-right" class="hud-wing hidden" aria-label="Paddle Systems and Controls">
+      <div class="hud-card vitals-card">
+        <div class="hud-label">ORBITAL CORES</div>
+        <div id="hud-lives" class="lives-row" aria-label="Remaining Lives"></div>
+
+        <div class="meter-block chrono-block">
+          <div class="meter-header">
+            <span class="hud-sub-label">CHRONO MAGNET</span>
+            <span id="hud-chrono-status" class="chrono-status">READY</span>
+          </div>
+          <div class="meter-track chrono-track">
+            <div id="hud-chrono-bar" class="meter-fill chrono-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-card powerups-card">
+        <div class="hud-label">ACTIVE SYSTEMS</div>
+        <div id="hud-powerups" class="powerups-list">
+          <div class="powerup-empty">Break Prism bricks for upgrades</div>
+        </div>
+      </div>
+
+      <div class="hud-controls-row">
+        <button id="btn-tutorial-hud" class="hud-btn" type="button" title="Interactive 3-Step Tutorial">? Tutorial</button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle Sound (M)">SFX: ON</button>
+        <button id="btn-pause" class="hud-btn" type="button" title="Pause Game (P)">Pause</button>
+      </div>
+    </aside>
+
+    <!-- Interactive Tutorial Banner -->
+    <section id="tutorial-banner" class="tutorial-banner hidden" aria-live="polite">
+      <div class="tutorial-header">
+        <span id="tutorial-step-pill" class="tutorial-step-pill">STEP 1 / 3</span>
+        <span class="tutorial-shield-pill">INVINCIBLE RIM SHIELD</span>
+        <button id="btn-skip-tutorial" class="skip-btn" type="button">Skip &rarr;</button>
+      </div>
+      <p id="tutorial-text" class="tutorial-text">Move your Mouse (or A / D) to orbit your curved paddle around the arena rim!</p>
+      <div class="tutorial-progress-row">
+        <div class="tutorial-progress-track">
+          <div id="tutorial-progress-fill" class="tutorial-progress-fill" style="width: 0%"></div>
+        </div>
+        <span id="tutorial-progress-text" class="tutorial-progress-text mono">0° / 90°</span>
+      </div>
+    </section>
+
+    <!-- Center Dramatic Banner -->
+    <div id="stage-banner" class="stage-banner hidden" aria-live="polite">
+      <div id="stage-banner-sub" class="stage-banner-sub">STAGE 1</div>
+      <div id="stage-banner-main" class="stage-banner-main">CITADEL BREACHED</div>
+    </div>
+
+    <!-- Bottom Controls Hint -->
+    <div id="bottom-hint" class="bottom-hint hidden">
+      <span><kbd>Mouse</kbd> or <kbd>A</kbd>/<kbd>D</kbd> Orbit</span>
+      <span class="hint-sep">&bull;</span>
+      <span>Hold <kbd>Click</kbd> / <kbd>Space</kbd> Chrono Catch &amp; Super-Shot</span>
+      <span class="hint-sep">&bull;</span>
+      <span><kbd>M</kbd> Mute</span>
+      <span class="hint-sep">&bull;</span>
+      <span><kbd>P</kbd> Pause</span>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="overlay-title" class="overlay">
+      <div class="modal-card title-card">
+        <div class="eyebrow">360° ORBITAL CITADEL ARCADE</div>
+        <h1 class="game-title">CHRONO<span>BREAKER</span></h1>
+        <p class="tagline">Orbit the rim. Bend time. Shatter the rotating Neon Citadel &amp; breach its Core Reactor.</p>
+
+        <div id="title-stats" class="title-stats hidden">
+          <div class="stat-pill">BEST SCORE <strong id="title-best-score" class="mono">0</strong></div>
+          <div class="stat-pill">BEST STAGE <strong id="title-best-stage" class="mono">1</strong></div>
+        </div>
+
+        <div class="cta-row">
+          <button id="btn-play" class="btn-primary" type="button">PLAY</button>
+          <button id="btn-tutorial-title" class="btn-secondary" type="button">? TUTORIAL</button>
+        </div>
+        <div id="title-first-hint" class="first-run-hint">First run starts with a quick 3-step hands-on warm-up (skippable anytime)</div>
+
+        <div class="legend-grid">
+          <div class="legend-col">
+            <div class="legend-heading">CONTROLS</div>
+            <div class="legend-item"><kbd>Mouse</kbd> / <kbd>A D</kbd> / <kbd>&larr; &rarr;</kbd> Sweep 360° Paddle</div>
+            <div class="legend-item"><kbd>Hold Click</kbd> / <kbd>Space</kbd> Chrono Catch &amp; Aim</div>
+            <div class="legend-item"><kbd>Release</kbd> Piercing Overdrive Super-Shot</div>
+          </div>
+          <div class="legend-col">
+            <div class="legend-heading">CITADEL &amp; UPGRADES</div>
+            <div class="chip-row">
+              <span class="chip chip-armored">Armored 2-HP</span>
+              <span class="chip chip-nova">Nova Blast</span>
+              <span class="chip chip-prism">Prism Drop</span>
+            </div>
+            <div class="chip-row">
+              <span class="chip chip-multi">MULTI</span>
+              <span class="chip chip-wide">WIDE</span>
+              <span class="chip chip-shield">SHIELD</span>
+              <span class="chip chip-pulse">PULSE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="modal-card compact-card">
+        <div class="eyebrow">TIME SUSPENDED</div>
+        <h2 class="modal-title">PAUSED</h2>
+        <div class="modal-actions-col">
+          <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
+          <button id="btn-pause-tutorial" class="btn-secondary" type="button">? REPLAY TUTORIAL</button>
+          <button id="btn-pause-restart" class="btn-secondary" type="button">RESTART STAGE 1</button>
+          <button id="btn-pause-title" class="btn-ghost" type="button">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 10 Victory / Endless Overdrive Overlay -->
+    <div id="overlay-victory" class="overlay hidden">
+      <div class="modal-card compact-card victory-card">
+        <div class="eyebrow accent-gold">ALL 10 CITADELS SHATTERED</div>
+        <h2 class="modal-title">OVERLORD BREACHED!</h2>
+        <p class="tagline">The Chrono Overlord has fallen. Push your mastery further in Endless Overdrive!</p>
+        <div class="summary-grid">
+          <div class="summary-box">
+            <span class="hud-sub-label">SCORE</span>
+            <strong id="vic-score" class="mono">0</strong>
+          </div>
+          <div class="summary-box">
+            <span class="hud-sub-label">MAX COMBO</span>
+            <strong id="vic-combo" class="mono">x1</strong>
+          </div>
+        </div>
+        <div class="modal-actions-col">
+          <button id="btn-endless" class="btn-primary" type="button">ENTER ENDLESS OVERDRIVE &rarr;</button>
+          <button id="btn-vic-restart" class="btn-secondary" type="button">NEW RUN (STAGE 1)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="overlay-gameover" class="overlay hidden">
+      <div class="modal-card compact-card gameover-card">
+        <div class="eyebrow accent-crimson">ORBITAL CORES DEPLETED</div>
+        <h2 class="modal-title">GAME OVER</h2>
+        <div id="go-new-best" class="new-best-badge hidden">NEW BEST SCORE!</div>
+        <div class="summary-grid">
+          <div class="summary-box">
+            <span class="hud-sub-label">FINAL SCORE</span>
+            <strong id="go-score" class="mono">0</strong>
+          </div>
+          <div class="summary-box">
+            <span class="hud-sub-label">BEST SCORE</span>
+            <strong id="go-best" class="mono">0</strong>
+          </div>
+          <div class="summary-box">
+            <span class="hud-sub-label">STAGE REACHED</span>
+            <strong id="go-stage" class="mono">1</strong>
+          </div>
+          <div class="summary-box">
+            <span class="hud-sub-label">MAX COMBO</span>
+            <strong id="go-combo" class="mono">x1</strong>
+          </div>
+        </div>
+        <div class="modal-actions-col">
+          <button id="btn-retry" class="btn-primary" type="button">PLAY AGAIN</button>
+          <button id="btn-go-tutorial" class="btn-secondary" type="button">? TUTORIAL</button>
+          <button id="btn-go-title" class="btn-ghost" type="button">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

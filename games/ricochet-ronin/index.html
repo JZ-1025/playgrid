@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RICOCHET RONIN — Bullet-Time Katana Slasher</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Ricochet Ronin Dojo Arena"></canvas>
+
+    <!-- Top Gameplay HUD -->
+    <header id="hud" class="hidden" aria-live="polite">
+      <div class="hud-group hud-left">
+        <div class="hud-stage-block">
+          <span id="hud-stage-badge" class="stage-badge">DOJO I</span>
+          <span id="hud-stage-name" class="stage-name">Crimson Courtyard</span>
+        </div>
+        <div class="hud-vitals">
+          <div id="hud-hearts" class="hearts-row" title="Ronin Vitality"></div>
+          <div class="focus-wrap" title="Bullet-Time Focus">
+            <span class="focus-label">FOCUS</span>
+            <div class="focus-track">
+              <div id="hud-focus-fill" class="focus-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-stat">
+          <span class="stat-label">ONI</span>
+          <span id="hud-enemies" class="stat-value">0</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat">
+          <span class="stat-label">SLASHES</span>
+          <span id="hud-dashes" class="stat-value">0</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value gold">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <button id="btn-hud-tutorial" class="hud-btn" type="button" title="Replay Interactive Dojo Tutorial">? Tutorial</button>
+        <button id="btn-hud-stages" class="hud-btn" type="button" title="Open Stage Select">Stages</button>
+        <button id="btn-hud-restart" class="hud-btn" type="button" title="Instant Restart (R)">Retry <kbd>R</kbd></button>
+        <button id="btn-hud-mute" class="hud-btn icon-btn" type="button" title="Toggle Audio (M)">🔊</button>
+      </div>
+    </header>
+
+    <!-- Interactive Tutorial Prompt Bar -->
+    <section id="tutorial-bar" class="hidden" aria-live="polite">
+      <div class="tutorial-inner">
+        <div class="tutorial-meta">
+          <span class="tutorial-tag">DOJO TRIAL</span>
+          <div id="tutorial-dots" class="tutorial-dots">
+            <span class="t-dot active"></span>
+            <span class="t-dot"></span>
+            <span class="t-dot"></span>
+            <span class="t-dot"></span>
+          </div>
+          <span id="tutorial-step-label" class="tutorial-step-num">STEP 1 / 4</span>
+        </div>
+        <p id="tutorial-text" class="tutorial-text"></p>
+        <div class="tutorial-actions">
+          <span id="tutorial-subhint" class="tutorial-subhint">Hold Left Mouse or Space + Aim</span>
+          <button id="btn-tutorial-skip" class="btn-ghost small" type="button">Skip Tutorial →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Title Screen Overlay -->
+    <section id="screen-title" class="overlay-screen">
+      <div class="title-card">
+        <div class="crest-mark" aria-hidden="true">斬</div>
+        <p class="title-jp">跳弾浪人 • BULLET-TIME KATANA SLASHER</p>
+        <h1 class="game-title">
+          <span class="title-ricochet">RICOCHET</span>
+          <span class="title-ronin">RONIN</span>
+        </h1>
+        <p class="title-tagline">
+          Slow time. Bend your blade off <span class="accent-cyan">Neon Mirrors</span>. Carve through cyber-oni in a single ink-chain dash.
+        </p>
+
+        <div class="title-buttons">
+          <button id="btn-play" class="btn-primary" type="button">
+            <span class="btn-kanji">始</span>
+            <span id="btn-play-label">ENTER DOJO</span>
+          </button>
+          <div class="title-secondary-row">
+            <button id="btn-open-stages" class="btn-secondary" type="button">Stages (1–10)</button>
+            <button id="btn-endless" class="btn-secondary cyan" type="button">Endless Ronin</button>
+            <button id="btn-title-tutorial" class="btn-ghost" type="button">? Tutorial</button>
+          </div>
+        </div>
+
+        <div class="controls-strip">
+          <div class="ctrl-item"><kbd>HOLD LMB</kbd> / <kbd>SPACE</kbd> <span>Bullet-Time Aim</span></div>
+          <div class="ctrl-item"><kbd>RELEASE</kbd> <span>Ricochet Slash</span></div>
+          <div class="ctrl-item"><kbd>RMB</kbd> <span>Cancel</span></div>
+          <div class="ctrl-item"><kbd>WASD</kbd> <span>Step</span></div>
+          <div class="ctrl-item"><kbd>R</kbd> <span>Retry</span></div>
+          <div class="ctrl-item"><kbd>M</kbd> <span>Mute</span></div>
+        </div>
+
+        <div id="title-progress-summary" class="title-progress hidden"></div>
+      </div>
+    </section>
+
+    <!-- Stage Clear / Trial Passed Overlay -->
+    <section id="screen-clear" class="overlay-screen hidden">
+      <div class="result-card">
+        <div id="clear-kicker" class="result-kicker">DOJO CLEARED</div>
+        <h2 id="clear-title" class="result-title">STAGE COMPLETE</h2>
+
+        <div id="clear-rank-row" class="rank-showcase">
+          <div id="clear-rank-badge" class="rank-badge rank-s">S</div>
+          <div class="rank-details">
+            <div id="clear-stars" class="stars-row">★★★</div>
+            <div id="clear-rank-sub" class="rank-sub">FLAWLESS RONIN</div>
+          </div>
+        </div>
+
+        <div id="clear-stats" class="stats-grid">
+          <div class="stat-box">
+            <span class="sb-label">SCORE</span>
+            <span id="stat-score" class="sb-val gold">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="sb-label">TIME</span>
+            <span id="stat-time" class="sb-val">0.0s</span>
+          </div>
+          <div class="stat-box">
+            <span class="sb-label">SLASHES</span>
+            <span id="stat-dashes" class="sb-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="sb-label">MAX CHAIN</span>
+            <span id="stat-chain" class="sb-val crimson">×1</span>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btn-next-stage" class="btn-primary" type="button">NEXT DOJO <kbd>SPACE</kbd></button>
+          <button id="btn-clear-replay" class="btn-secondary" type="button">Replay <kbd>R</kbd></button>
+          <button id="btn-clear-stages" class="btn-ghost" type="button">Stages</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Defeat / Fallen Overlay -->
+    <section id="screen-defeat" class="overlay-screen hidden">
+      <div class="result-card defeat-card">
+        <div class="result-kicker crimson">BLADE SHATTERED</div>
+        <h2 id="defeat-title" class="result-title">RONIN FALLEN</h2>
+        <p id="defeat-sub" class="defeat-sub">Your spirit remains unbroken. Strike again.</p>
+        <div id="defeat-endless-stats" class="stats-grid hidden">
+          <div class="stat-box">
+            <span class="sb-label">WAVE REACHED</span>
+            <span id="defeat-wave" class="sb-val cyan">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="sb-label">FINAL SCORE</span>
+            <span id="defeat-score" class="sb-val gold">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="sb-label">BEST WAVE</span>
+            <span id="defeat-best-wave" class="sb-val">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="sb-label">BEST SCORE</span>
+            <span id="defeat-best-score" class="sb-val gold">0</span>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button id="btn-defeat-retry" class="btn-primary" type="button">RISE AGAIN <kbd>R</kbd></button>
+          <button id="btn-defeat-stages" class="btn-secondary" type="button">Stages</button>
+          <button id="btn-defeat-title" class="btn-ghost" type="button">Title</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stage Select Drawer -->
+    <aside id="stage-drawer" class="drawer hidden" aria-label="Stage Select">
+      <div class="drawer-backdrop" id="drawer-backdrop"></div>
+      <div class="drawer-panel">
+        <div class="drawer-header">
+          <div>
+            <p class="drawer-jp">道場選択</p>
+            <h2 class="drawer-title">DOJO STAGES</h2>
+          </div>
+          <button id="btn-close-drawer" class="hud-btn" type="button">✕ Close</button>
+        </div>
+
+        <div class="drawer-special-row">
+          <button id="btn-drawer-tutorial" class="special-card" type="button">
+            <div class="sp-left">
+              <span class="sp-tag cyan">STAGE 0</span>
+              <span class="sp-name">Interactive Dojo Trial</span>
+            </div>
+            <span id="drawer-tutorial-status" class="sp-status">PLAY</span>
+          </button>
+          <button id="btn-drawer-endless" class="special-card endless" type="button">
+            <div class="sp-left">
+              <span class="sp-tag gold">ENDLESS</span>
+              <span class="sp-name">Endless Ronin Mode</span>
+            </div>
+            <span id="drawer-endless-best" class="sp-status">WAVE 0</span>
+          </button>
+        </div>
+
+        <div id="stage-grid" class="stage-grid"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

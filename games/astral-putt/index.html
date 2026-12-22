@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ASTRAL PUTT — Zero-G Orbital Mini-Golf</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <canvas id="gameCanvas" aria-label="Astral Putt game canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-group hud-left">
+        <button id="btnCourses" class="hud-pill hud-btn" type="button" title="Course Select">
+          <span class="icon-grid" aria-hidden="true">⊞</span>
+          <span class="hole-meta">
+            <span id="hudHoleNum" class="hud-label">HOLE 1/12</span>
+            <span id="hudHoleName" class="hud-name">First Launch</span>
+          </span>
+        </button>
+        <div class="hud-pill hud-par">
+          <span class="hud-mini">PAR</span>
+          <span id="hudPar" class="hud-val">2</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-pill hud-score">
+          <span class="hud-mini">STROKES</span>
+          <span id="hudStrokes" class="hud-val">0</span>
+          <span class="hud-divider"></span>
+          <div id="hudStars" class="hud-stars" aria-label="Starlight gems"></div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <button id="btnTutorial" class="hud-icon-btn" type="button" title="Replay Tutorial (?)">?</button>
+        <button id="btnReset" class="hud-icon-btn" type="button" title="Restart Hole (R)">↻</button>
+        <button id="btnMute" class="hud-icon-btn" type="button" title="Toggle Audio (M)">♪</button>
+      </div>
+    </header>
+
+    <!-- Subtle Floating Toast (e.g. +1 HAZARD, NEW BEST) -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Interactive Tutorial Banner (Holes 1–3) -->
+    <div id="tutorialBanner" class="tutorial-banner hidden" role="region" aria-label="Tutorial guide">
+      <div class="tutorial-step-dot" id="tutorialBadge">1 / 3</div>
+      <p id="tutorialText" class="tutorial-text"></p>
+      <button id="btnSkipTutorial" class="tutorial-skip" type="button">Skip</button>
+    </div>
+
+    <!-- Subtle Key Hint (Bottom-Right) -->
+    <div id="hintBar" class="hint-bar hidden">
+      <span>Drag to aim</span>
+      <span class="dot">•</span>
+      <span>Esc cancel</span>
+      <span class="dot">•</span>
+      <span>R retry</span>
+      <span class="dot">•</span>
+      <span>M mute</span>
+    </div>
+
+    <!-- Title Overlay -->
+    <section id="titleOverlay" class="overlay title-overlay">
+      <div class="title-card">
+        <div class="title-eyebrow">ZERO-G ORBITAL MINI-GOLF</div>
+        <h1 class="title-heading">ASTRAL PUTT</h1>
+        <p class="title-sub">Bend starlight around living planets across 12 celestial observatory holes.</p>
+        <div class="title-actions">
+          <button id="btnPlay" class="btn-primary" type="button">PLAY</button>
+          <button id="btnTitleCourses" class="btn-secondary hidden" type="button">COURSES</button>
+        </div>
+        <div id="titleProgress" class="title-progress hidden"></div>
+      </div>
+    </section>
+
+    <!-- Hole Complete Modal -->
+    <section id="holeClearOverlay" class="overlay hidden">
+      <div class="modal-card clear-card">
+        <div id="clearRating" class="clear-rating">HOLE-IN-ONE!</div>
+        <div id="clearHoleTitle" class="clear-subtitle">Hole 1 · First Launch</div>
+        <div id="clearStars" class="clear-stars"></div>
+        <div class="clear-stats">
+          <div class="stat-box">
+            <span class="stat-label">STROKES</span>
+            <span id="clearStrokes" class="stat-val">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">PAR</span>
+            <span id="clearPar" class="stat-val">2</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">BEST</span>
+            <span id="clearBest" class="stat-val">1</span>
+          </div>
+        </div>
+        <div id="clearNewBest" class="best-badge hidden">★ NEW PERSONAL BEST</div>
+        <div class="modal-actions">
+          <button id="btnClearReplay" class="btn-secondary" type="button">Replay</button>
+          <button id="btnClearNext" class="btn-primary" type="button">Next Hole</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Course Complete Modal -->
+    <section id="courseCompleteOverlay" class="overlay hidden">
+      <div class="modal-card clear-card finale-card">
+        <div class="title-eyebrow">ALL 12 HOLES CLEARED</div>
+        <div id="finaleRank" class="clear-rating">ASTRAL MASTER</div>
+        <div class="clear-stats">
+          <div class="stat-box">
+            <span class="stat-label">TOTAL</span>
+            <span id="finaleStrokes" class="stat-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">PAR</span>
+            <span id="finalePar" class="stat-val">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">STARS</span>
+            <span id="finaleStars" class="stat-val">0/36</span>
+          </div>
+        </div>
+        <div id="finaleDelta" class="finale-delta"></div>
+        <div class="modal-actions">
+          <button id="btnFinaleCourses" class="btn-secondary" type="button">Courses</button>
+          <button id="btnFinaleReplay" class="btn-primary" type="button">Play Again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Course Select Drawer -->
+    <section id="coursesOverlay" class="overlay drawer-overlay hidden">
+      <div class="drawer-panel">
+        <div class="drawer-header">
+          <div>
+            <div class="title-eyebrow">CELESTIAL OBSERVATORY</div>
+            <h2 class="drawer-title">Select Hole</h2>
+          </div>
+          <div class="drawer-header-right">
+            <span id="drawerSummary" class="drawer-summary"></span>
+            <button id="btnCloseCourses" class="hud-icon-btn" type="button" title="Close">✕</button>
+          </div>
+        </div>
+        <div id="courseGrid" class="course-grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

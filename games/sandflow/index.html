@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SANDFLOW — Elemental Alchemy Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="top-bar">
+      <div class="hud-group hud-left">
+        <button id="brand-btn" class="brand-pill" title="Main Menu">
+          <span class="brand-gem"></span>
+          <span class="brand-name">SANDFLOW</span>
+        </button>
+        <div class="nav-pill">
+          <button id="prev-puzzle-btn" class="icon-btn nav-arrow" title="Previous Puzzle" aria-label="Previous Puzzle">
+            <svg viewBox="0 0 16 16" width="13" height="13"><path d="M10.5 3L5.5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="puzzle-title-btn" class="title-pill-btn" title="Choose Puzzle or Mode">
+            <span id="mode-badge" class="mode-badge">PUZZLE 1/10</span>
+            <span id="puzzle-title-text" class="puzzle-title-text">First Spark</span>
+            <span id="puzzle-sub-text" class="puzzle-sub-text"></span>
+          </button>
+          <button id="next-puzzle-btn" class="icon-btn nav-arrow" title="Next Puzzle" aria-label="Next Puzzle">
+            <svg viewBox="0 0 16 16" width="13" height="13"><path d="M5.5 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="goal-hud" class="goal-hud" aria-live="polite">
+        <div class="goal-ring-wrap">
+          <svg id="goal-ring-svg" viewBox="0 0 36 36" width="32" height="32">
+            <circle class="goal-ring-track" cx="18" cy="18" r="14.5"></circle>
+            <circle id="goal-ring-progress" class="goal-ring-progress" cx="18" cy="18" r="14.5"></circle>
+          </svg>
+          <span id="goal-ring-pct" class="goal-ring-pct">0%</span>
+        </div>
+        <div class="goal-info">
+          <div id="goal-label" class="goal-label">Ignite Oil &amp; Wood</div>
+          <div id="goal-pips" class="goal-pips"></div>
+        </div>
+      </div>
+
+      <div id="sandbox-presets-bar" class="sandbox-bar hidden">
+        <button id="preset-select-btn" class="chip-btn accent-chip" title="Load Sandbox Preset World">
+          <svg viewBox="0 0 16 16" width="13" height="13"><path d="M2 12l3.8-6 2.9 3.6L11 6.5 14 12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <span>Presets</span>
+        </button>
+      </div>
+
+      <div class="hud-group hud-right">
+        <button id="pause-btn" class="icon-btn" title="Pause / Resume (Space)" aria-label="Pause">
+          <svg viewBox="0 0 16 16" width="14" height="14"><rect x="3.5" y="3" width="3" height="10" rx="1" fill="currentColor"/><rect x="9.5" y="3" width="3" height="10" rx="1" fill="currentColor"/></svg>
+        </button>
+        <button id="step-btn" class="icon-btn" title="Single Step (S)" aria-label="Step Simulation">
+          <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 3.5l6 4.5-6 4.5z" fill="currentColor"/><rect x="11" y="3.5" width="2" height="9" rx="0.8" fill="currentColor"/></svg>
+        </button>
+        <button id="reset-btn" class="icon-btn" title="Reset Level (R)" aria-label="Reset">
+          <svg viewBox="0 0 16 16" width="14" height="14"><path d="M13 8a5 5 0 1 1-1.46-3.54" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13 2.5v3.2H9.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="clear-btn" class="icon-btn hidden" title="Clear Canvas (C)" aria-label="Clear">
+          <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="tutorial-btn" class="chip-btn" title="Replay Guided Tutorial (?)">
+          <span class="q-mark">?</span>
+          <span class="chip-label">Tutorial</span>
+        </button>
+        <button id="mute-btn" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          <svg viewBox="0 0 16 16" width="14" height="14"><path d="M2.5 6.2H5l3.2-2.7v9L5 9.8H2.5z" fill="currentColor"/><path d="M10.8 5.2a3.8 3.8 0 0 1 0 5.6M12.6 3.5a6.2 6.2 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="stage-wrap">
+      <div id="tank-frame">
+        <canvas id="sim-canvas" width="1100" height="620"></canvas>
+        <div class="tank-corner tl"></div>
+        <div class="tank-corner tr"></div>
+        <div class="tank-corner bl"></div>
+        <div class="tank-corner br"></div>
+        <div class="tank-ticks left"></div>
+        <div class="tank-ticks right"></div>
+
+        <div id="tutorial-banner" class="tutorial-banner hidden">
+          <span id="tutorial-step-tag" class="tutorial-step-tag">TUTORIAL 1/3</span>
+          <span id="tutorial-text" class="tutorial-text">Select FIRE and pour onto the Oil &amp; Wood tray!</span>
+          <button id="tutorial-skip-btn" class="tutorial-skip-btn">Skip</button>
+        </div>
+
+        <div id="out-of-budget-banner" class="out-of-budget-banner hidden">
+          <span>Out of budget — press <strong>R</strong> to retry</span>
+        </div>
+
+        <div id="toast-banner" class="toast-banner hidden"></div>
+      </div>
+    </main>
+
+    <footer id="bottom-dock">
+      <div id="palette-grid" class="palette-grid" role="toolbar" aria-label="Elements"></div>
+      <div class="dock-divider"></div>
+      <div class="brush-control" title="Brush Size ([ / ] or Mouse Wheel)">
+        <button id="brush-minus-btn" class="brush-step-btn" aria-label="Decrease brush size">−</button>
+        <div class="brush-indicator">
+          <span id="brush-size-dot" class="brush-size-dot"></span>
+          <span id="brush-size-readout" class="brush-size-readout">3</span>
+        </div>
+        <button id="brush-plus-btn" class="brush-step-btn" aria-label="Increase brush size">+</button>
+      </div>
+    </footer>
+
+    <!-- Title Overlay -->
+    <div id="title-overlay" class="overlay">
+      <div class="glass-card title-card">
+        <div class="title-eyebrow">CELLULAR AUTOMATA ALCHEMY LAB</div>
+        <h1 class="hero-title">SANDFLOW</h1>
+        <p class="hero-desc">
+          Pour 12 reactive elements inside a living glass laboratory. Chain fire, oil, steam, acid, lava, ice, and gunpowder across 10 handcrafted puzzles — or experiment freely in Sandbox Lab.
+        </p>
+        <div class="title-actions">
+          <button id="play-btn" class="primary-btn">Play</button>
+          <button id="open-puzzles-btn" class="secondary-btn">Puzzles (1–10)</button>
+          <button id="open-sandbox-btn" class="secondary-btn">Sandbox Lab</button>
+        </div>
+        <div class="title-hints">
+          <span><kbd>Click</kbd> Pour</span>
+          <span><kbd>Right-Click</kbd> Erase</span>
+          <span><kbd>[ ]</kbd> Brush</span>
+          <span><kbd>Space</kbd> Pause</span>
+          <span><kbd>R</kbd> Reset</span>
+          <span><kbd>M</kbd> Mute</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Puzzle Select Overlay -->
+    <div id="puzzle-select-overlay" class="overlay hidden">
+      <div class="glass-card modal-card">
+        <div class="modal-header">
+          <div>
+            <div class="title-eyebrow">ALCHEMY CHALLENGES</div>
+            <h2 class="modal-title">Select Puzzle</h2>
+          </div>
+          <button id="close-puzzles-btn" class="icon-btn modal-close" aria-label="Close">✕</button>
+        </div>
+        <div id="puzzle-grid" class="puzzle-grid"></div>
+      </div>
+    </div>
+
+    <!-- Sandbox Presets Overlay -->
+    <div id="preset-overlay" class="overlay hidden">
+      <div class="glass-card modal-card preset-modal-card">
+        <div class="modal-header">
+          <div>
+            <div class="title-eyebrow">FREE SANDBOX LAB</div>
+            <h2 class="modal-title">Preset Worlds</h2>
+          </div>
+          <button id="close-presets-btn" class="icon-btn modal-close" aria-label="Close">✕</button>
+        </div>
+        <div id="preset-grid" class="preset-grid"></div>
+      </div>
+    </div>
+
+    <!-- Victory Overlay -->
+    <div id="victory-overlay" class="overlay hidden">
+      <div class="glass-card victory-card">
+        <div class="victory-badge">REACTION COMPLETE</div>
+        <h2 id="victory-title" class="victory-title">First Spark</h2>
+        <p id="victory-subtitle" class="victory-subtitle">Elemental balance achieved!</p>
+        <div id="victory-stats" class="victory-stats"></div>
+        <div class="victory-actions">
+          <button id="victory-next-btn" class="primary-btn">Next Puzzle</button>
+          <button id="victory-retry-btn" class="secondary-btn">Retry</button>
+          <button id="victory-puzzles-btn" class="secondary-btn">Puzzles</button>
+          <button id="victory-sandbox-btn" class="secondary-btn">Sandbox</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

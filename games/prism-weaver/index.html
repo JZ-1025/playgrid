@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PRISM WEAVER — Optical Crystal Puzzle</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="hud-left">
+        <div class="brand-badge" id="btn-home" title="Title Screen">
+          <span class="prism-icon" aria-hidden="true">◆</span>
+          <span class="brand-title">PRISM WEAVER</span>
+        </div>
+        <button class="stage-pill" id="btn-stages" title="Select Stage">
+          <span class="stage-num" id="hud-stage-num">STAGE 1 / 12</span>
+          <span class="stage-sep">·</span>
+          <span class="stage-name" id="hud-stage-name">First Reflection</span>
+          <span class="stage-caret">▾</span>
+        </button>
+      </div>
+
+      <div class="hud-right">
+        <button class="hud-btn" id="btn-tutorial" title="Tutorial & Rules (?)">
+          <span class="btn-icon">?</span>
+          <span class="btn-label">Tutorial</span>
+        </button>
+        <button class="hud-btn btn-hint" id="btn-hint" title="Smart Hint (H)">
+          <span class="btn-icon">✦</span>
+          <span class="btn-label">Hint</span>
+        </button>
+        <button class="hud-btn" id="btn-reset" title="Reset Stage (R)">
+          <span class="btn-icon">↺</span>
+          <span class="btn-label">Reset</span>
+        </button>
+        <button class="hud-btn" id="btn-mute" title="Toggle Sound (M)">
+          <span class="btn-icon" id="mute-icon">♪</span>
+          <span class="btn-label" id="mute-label">Sound</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Optical Bench Canvas Stage -->
+    <main class="bench-stage" id="bench-stage">
+      <canvas id="bench-canvas"></canvas>
+
+      <!-- Floating Interactive Tutorial / Hint Callout -->
+      <div class="callout-banner hidden" id="callout-banner" role="status" aria-live="polite">
+        <span class="callout-tag" id="callout-tag">TUTORIAL</span>
+        <span class="callout-text" id="callout-text"></span>
+      </div>
+
+      <!-- Compact Floating Additive RGB Legend -->
+      <div class="rgb-legend" id="rgb-legend" aria-label="Additive Color Mixing Guide">
+        <div class="legend-row">
+          <span class="dot dot-r"></span>+<span class="dot dot-g"></span>=<span class="dot dot-y"></span><span class="legend-code">Y</span>
+        </div>
+        <div class="legend-row">
+          <span class="dot dot-r"></span>+<span class="dot dot-b"></span>=<span class="dot dot-m"></span><span class="legend-code">M</span>
+        </div>
+        <div class="legend-row">
+          <span class="dot dot-g"></span>+<span class="dot dot-b"></span>=<span class="dot dot-c"></span><span class="legend-code">C</span>
+        </div>
+        <div class="legend-row">
+          <span class="dot dot-r"></span><span class="dot dot-g"></span><span class="dot dot-b"></span>=<span class="dot dot-w"></span><span class="legend-code">W</span>
+        </div>
+      </div>
+
+      <!-- Subtle Hover Status Tooltip -->
+      <div class="bench-tooltip hidden" id="bench-tooltip"></div>
+
+      <!-- Title Overlay -->
+      <div class="modal-backdrop" id="overlay-title">
+        <div class="modal-card title-card">
+          <div class="title-prism-emblem" aria-hidden="true">
+            <div class="emblem-ring"></div>
+            <div class="emblem-gem">◆</div>
+          </div>
+          <h1 class="hero-title">PRISM WEAVER</h1>
+          <p class="hero-sub">Weave laser light. Mix additive RGB colors. Awaken every crystal.</p>
+          <div class="hero-actions">
+            <button class="primary-btn" id="btn-play">Play Stage 1</button>
+            <button class="secondary-btn" id="btn-title-stages">Stage Select</button>
+          </div>
+          <div class="hero-footer">12 Handcrafted Optical Puzzles · Guided Tutorial Included</div>
+        </div>
+      </div>
+
+      <!-- Stage Clear Overlay -->
+      <div class="modal-backdrop hidden" id="overlay-clear">
+        <div class="modal-card clear-card">
+          <div class="clear-badge" id="clear-badge">RESONANCE LOCKED</div>
+          <h2 class="clear-title" id="clear-title">Stage 1 Complete!</h2>
+          <p class="clear-sub" id="clear-sub">All crystals awakened in pure harmony.</p>
+          <div class="clear-stats">
+            <div class="stat-pill">
+              <span class="stat-label">Moves</span>
+              <span class="stat-val" id="clear-moves">1</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-label">Progress</span>
+              <span class="stat-val" id="clear-progress">1 / 12</span>
+            </div>
+          </div>
+          <div class="clear-actions">
+            <button class="primary-btn" id="btn-next-stage">Next Stage →</button>
+            <button class="secondary-btn" id="btn-replay-stage">Replay</button>
+            <button class="secondary-btn" id="btn-clear-stages">Stages</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage Select Modal -->
+      <div class="modal-backdrop hidden" id="overlay-stages">
+        <div class="modal-card stages-card">
+          <div class="modal-header">
+            <div>
+              <h2 class="modal-title">Stage Select</h2>
+              <p class="modal-sub" id="stages-progress-text">0 / 12 Puzzles Solved</p>
+            </div>
+            <button class="close-btn" id="btn-close-stages" aria-label="Close">✕</button>
+          </div>
+          <div class="stages-grid" id="stages-grid"></div>
+        </div>
+      </div>
+
+      <!-- Tutorial / Reference Modal -->
+      <div class="modal-backdrop hidden" id="overlay-tutorial">
+        <div class="modal-card tutorial-card">
+          <div class="modal-header">
+            <div>
+              <h2 class="modal-title">Optical Bench Guide</h2>
+              <p class="modal-sub">Master light reflection, splitting, filtering, and RGB alchemy.</p>
+            </div>
+            <button class="close-btn" id="btn-close-tutorial" aria-label="Close">✕</button>
+          </div>
+          <div class="tutorial-grid">
+            <div class="tut-item">
+              <div class="tut-icon tut-mirror">/</div>
+              <div>
+                <strong>Mirror</strong>
+                <p>Click to rotate 90° (<code>/</code> ↔ <code>\</code>). Reflects beams cleanly at right angles.</p>
+              </div>
+            </div>
+            <div class="tut-item">
+              <div class="tut-icon tut-splitter">◇</div>
+              <div>
+                <strong>Beam Splitter</strong>
+                <p>Passes light straight through <em>and</em> reflects a 90° copy. Also combines beams!</p>
+              </div>
+            </div>
+            <div class="tut-item">
+              <div class="tut-icon tut-filter">▤</div>
+              <div>
+                <strong>Color Filter</strong>
+                <p>Only passes its matching channel (<code>R</code>, <code>G</code>, or <code>B</code>) and blocks all others.</p>
+              </div>
+            </div>
+            <div class="tut-item">
+              <div class="tut-icon tut-portal">◎</div>
+              <div>
+                <strong>Linked Portals</strong>
+                <p>Teleports any beam to its twin portal preserving direction and color.</p>
+              </div>
+            </div>
+            <div class="tut-item">
+              <div class="tut-icon tut-crystal">◈</div>
+              <div>
+                <strong>Target Crystal</strong>
+                <p>Power all crystals with their <em>exact</em> RGB color simultaneously. Beams pass through crystals!</p>
+              </div>
+            </div>
+            <div class="tut-item">
+              <div class="tut-icon tut-controls">❖</div>
+              <div>
+                <strong>Controls</strong>
+                <p>Select from tray &amp; click empty tile (or drag). Click piece to rotate. Right-click or use Pick Up to return.</p>
+              </div>
+            </div>
+          </div>
+          <div class="tutorial-actions">
+            <button class="primary-btn" id="btn-start-guided">Start Guided Tutorial (Stage 1)</button>
+            <button class="secondary-btn" id="btn-resume-from-tut">Back to Bench</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Inventory & Crystal Status Tray -->
+    <footer class="hud-bottom">
+      <div class="tray-group" id="tray-group">
+        <span class="tray-label">OPTICS TRAY</span>
+        <button class="tray-slot" id="slot-mirror" data-tool="mirror" title="Select Mirror (1) — Press Space to flip angle">
+          <span class="slot-glyph" id="glyph-mirror">/</span>
+          <span class="slot-info">
+            <span class="slot-name">Mirror</span>
+            <span class="slot-count" id="count-mirror">0</span>
+          </span>
+        </button>
+        <button class="tray-slot" id="slot-splitter" data-tool="splitter" title="Select Beam Splitter (2) — Press Space to flip angle">
+          <span class="slot-glyph" id="glyph-splitter">◇</span>
+          <span class="slot-info">
+            <span class="slot-name">Splitter</span>
+            <span class="slot-count" id="count-splitter">0</span>
+          </span>
+        </button>
+        <button class="tray-slot tray-pickup" id="slot-pickup" data-tool="pickup" title="Pick Up Placed Pieces (3) or Right-Click">
+          <span class="slot-glyph">⤴</span>
+          <span class="slot-info">
+            <span class="slot-name">Pick Up</span>
+            <span class="slot-sub">R-Click</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="controls-hint" id="controls-hint">
+        Click piece: Rotate · Right-click: Return · Space: Flip angle
+      </div>
+
+      <div class="crystal-status" id="crystal-status" title="Target Crystals Powered">
+        <div class="crystal-pips" id="crystal-pips"></div>
+        <span class="crystal-counter" id="crystal-counter">0 / 1</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

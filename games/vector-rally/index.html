@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>VECTOR RALLY — Neon Drift Racing</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-root" data-screen="title">
+    <canvas id="game-canvas"></canvas>
+    <div id="vignette" aria-hidden="true"></div>
+
+    <!-- In-Race HUD -->
+    <div id="hud" class="hidden" aria-live="polite">
+      <div class="hud-top-left">
+        <div class="pos-badge" id="hud-pos-card">
+          <span class="pos-num" id="hud-pos">1</span>
+          <span class="pos-den" id="hud-pos-total">/4</span>
+        </div>
+        <div class="telemetry-stack">
+          <div class="telemetry-row">
+            <div class="metric-chip">
+              <span class="metric-label" id="hud-lap-label">LAP</span>
+              <span class="metric-value" id="hud-lap">1/3</span>
+            </div>
+            <div class="metric-chip wide">
+              <span class="metric-label">TIME</span>
+              <span class="metric-value mono" id="hud-timer">00:00.00</span>
+            </div>
+          </div>
+          <div class="telemetry-row">
+            <div class="metric-chip subtle">
+              <span class="metric-label">BEST</span>
+              <span class="metric-value mono small" id="hud-best">--:--.--</span>
+            </div>
+            <div class="delta-chip hidden" id="hud-delta">-0.00s</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="minimap-shell">
+          <canvas id="minimap-canvas"></canvas>
+          <span class="minimap-track-label" id="hud-track-name">COASTAL LOOP</span>
+        </div>
+        <div class="hud-actions">
+          <button type="button" class="icon-btn" id="btn-hud-tut" title="Driving School Tutorial">?</button>
+          <button type="button" class="icon-btn" id="btn-hud-restart" title="Restart (R)">↻</button>
+          <button type="button" class="icon-btn" id="btn-hud-mute" title="Mute / Unmute (M)">
+            <svg viewBox="0 0 24 24" class="icon-svg" id="icon-mute-hud">
+              <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"></path>
+              <path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+              <path class="slash hidden" d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-hud-pause" title="Pause (P / Esc)">II</button>
+        </div>
+      </div>
+
+      <!-- Center Notifications -->
+      <div id="countdown" class="hidden" aria-hidden="true">
+        <div class="gantry-lights">
+          <span class="light" id="light-0"></span>
+          <span class="light" id="light-1"></span>
+          <span class="light" id="light-2"></span>
+        </div>
+        <div id="countdown-text">3</div>
+      </div>
+
+      <div id="toast" class="hidden"></div>
+
+      <div id="wrong-way" class="hidden">WRONG WAY ↺</div>
+
+      <div id="license-banner" class="hidden">
+        <div class="license-kicker">DRIVING SCHOOL COMPLETE</div>
+        <div class="license-title">LICENSE EARNED — RACE 1</div>
+      </div>
+
+      <!-- Interactive Tutorial Banner -->
+      <div id="tutorial-banner" class="hidden">
+        <div class="tut-head">
+          <div class="tut-tag">DRIVING SCHOOL</div>
+          <div class="tut-steps">
+            <span class="tut-dot active" id="tut-dot-1">1</span>
+            <span class="tut-dot" id="tut-dot-2">2</span>
+            <span class="tut-dot" id="tut-dot-3">3</span>
+          </div>
+          <button type="button" class="tut-skip-btn" id="btn-tut-skip">SKIP</button>
+        </div>
+        <div class="tut-instruction" id="tut-instruction">Hold W / ↑ to accelerate and follow the glowing racing line!</div>
+        <div class="tut-sub" id="tut-sub">Keep centered on the neon guide</div>
+        <div class="tut-meter-track">
+          <div class="tut-meter-fill" id="tut-meter-fill"></div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Speedometer & Drift Charge Gauge -->
+      <div class="hud-bottom-right" id="hud-cluster">
+        <div class="drift-gauge-wrap">
+          <div class="drift-label-row">
+            <span class="drift-label" id="hud-drift-label">DRIFT CHARGE</span>
+            <span class="drift-tier-pill" id="hud-drift-pill">HOLD SPACE</span>
+          </div>
+          <div class="drift-segments">
+            <div class="drift-seg blue" id="drift-seg-1"><div class="drift-fill" id="drift-fill-1"></div></div>
+            <div class="drift-seg amber" id="drift-seg-2"><div class="drift-fill" id="drift-fill-2"></div></div>
+            <div class="drift-seg lime" id="drift-seg-3"><div class="drift-fill" id="drift-fill-3"></div></div>
+          </div>
+        </div>
+        <div class="speed-cluster">
+          <div class="gear-box">
+            <span class="gear-label">G</span>
+            <span class="gear-value" id="hud-gear">1</span>
+          </div>
+          <div class="speed-readout">
+            <span class="speed-num mono" id="hud-speed">0</span>
+            <span class="speed-unit">KM/H</span>
+          </div>
+        </div>
+        <div class="rpm-bar-track">
+          <div class="rpm-bar-fill" id="hud-rpm"></div>
+        </div>
+      </div>
+
+      <!-- Compact touch controls (shown only on coarse pointers) -->
+      <div id="touch-controls" aria-hidden="true">
+        <div class="touch-left">
+          <button type="button" class="touch-btn" id="touch-left">◀</button>
+          <button type="button" class="touch-btn" id="touch-right">▶</button>
+        </div>
+        <div class="touch-right">
+          <button type="button" class="touch-btn drift" id="touch-drift">DRIFT</button>
+          <button type="button" class="touch-btn gas" id="touch-gas">GAS</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="screen-title" class="overlay-screen">
+      <div class="title-layout">
+        <div class="title-header">
+          <div class="brand-lockup">
+            <div class="brand-kicker">NEON DRIFT GRAND PRIX</div>
+            <h1 class="brand-title"><span>VECTOR</span> RALLY</h1>
+          </div>
+          <div class="mode-switch" role="tablist" aria-label="Game mode">
+            <button type="button" class="mode-btn active" id="mode-gp" role="tab" aria-selected="true">GRAND PRIX</button>
+            <button type="button" class="mode-btn" id="mode-tt" role="tab" aria-selected="false">TIME TRIAL</button>
+          </div>
+        </div>
+
+        <div class="track-grid" id="track-grid" role="listbox" aria-label="Select track"></div>
+
+        <div class="title-footer">
+          <div class="cta-group">
+            <button type="button" class="btn-primary" id="btn-play">PLAY</button>
+            <button type="button" class="btn-secondary" id="btn-tutorial">? TUTORIAL</button>
+            <button type="button" class="icon-btn large" id="btn-title-mute" title="Mute / Unmute (M)">
+              <svg viewBox="0 0 24 24" class="icon-svg" id="icon-mute-title">
+                <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"></path>
+                <path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                <path class="slash hidden" d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="controls-legend">
+            <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> Drive</span>
+            <span><kbd>SPACE</kbd>/<kbd>SHIFT</kbd> Drift</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>P</kbd> Pause</span>
+            <span><kbd>M</kbd> Mute</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="screen-pause" class="overlay-screen hidden">
+      <div class="modal-card">
+        <div class="modal-kicker" id="pause-track-name">COASTAL LOOP</div>
+        <h2 class="modal-title">PAUSED</h2>
+        <div class="modal-actions">
+          <button type="button" class="btn-primary" id="btn-resume">RESUME</button>
+          <button type="button" class="btn-secondary" id="btn-pause-restart">RESTART</button>
+          <button type="button" class="btn-secondary" id="btn-pause-mute">AUDIO: ON</button>
+          <button type="button" class="btn-ghost" id="btn-pause-tracks">TRACK SELECT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Finish Results Overlay -->
+    <div id="screen-finish" class="overlay-screen hidden">
+      <div class="modal-card wide">
+        <div class="finish-head">
+          <div>
+            <div class="modal-kicker" id="finish-track-name">COASTAL LOOP</div>
+            <h2 class="finish-title" id="finish-title">1ST PLACE</h2>
+          </div>
+          <div class="finish-badge" id="finish-record-badge">NEW RECORD</div>
+        </div>
+        <div id="finish-body"></div>
+        <div class="finish-laps" id="finish-laps"></div>
+        <div class="modal-actions row">
+          <button type="button" class="btn-primary" id="btn-next-race">NEXT RACE</button>
+          <button type="button" class="btn-secondary" id="btn-retry">RETRY</button>
+          <button type="button" class="btn-ghost" id="btn-finish-tracks">TRACKS</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

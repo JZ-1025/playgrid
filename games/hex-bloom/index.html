@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HEX BLOOM — Tactile Hex Chain-Reaction Territory Duel</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD Bar -->
+    <header id="hud-top" class="hud-top">
+      <div class="hud-left">
+        <button id="btn-home" class="brand-btn" title="Main Menu">
+          <span class="brand-hex" aria-hidden="true"></span>
+          <span class="brand-title">HEX BLOOM</span>
+        </button>
+        <button id="btn-mode-pill" class="mode-pill" title="Switch Island or Mode">
+          <span id="mode-pill-label">Island 1 · Sunlit Atoll</span>
+          <span class="pill-caret" aria-hidden="true">▾</span>
+        </button>
+      </div>
+
+      <!-- Center: Territory Dominance Meter & Turn Indicator -->
+      <div class="hud-center">
+        <div class="dominance-row">
+          <div class="faction-tag faction-gold" id="tag-gold">
+            <span class="faction-dot gold-dot"></span>
+            <span class="faction-name" id="name-p1">Solar</span>
+            <span class="faction-score" id="score-gold">0</span>
+          </div>
+
+          <div class="dominance-bar-wrap" aria-label="Territory Dominance">
+            <div class="dominance-track">
+              <div id="bar-gold" class="dominance-fill fill-gold" style="width: 50%"></div>
+              <div id="bar-coral" class="dominance-fill fill-coral" style="width: 50%"></div>
+            </div>
+            <div id="turn-badge" class="turn-badge turn-gold">
+              <span class="turn-orb"></span>
+              <span id="turn-text">Solar Turn</span>
+            </div>
+          </div>
+
+          <div class="faction-tag faction-coral" id="tag-coral">
+            <span class="faction-score" id="score-coral">0</span>
+            <span class="faction-name" id="name-p2">Coral AI</span>
+            <span class="faction-dot coral-dot"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="hud-right">
+        <button id="btn-undo" class="hud-btn" title="Undo Last Turn (Z)">
+          <span class="btn-ico">↶</span>
+          <span class="btn-lbl">Undo</span>
+          <kbd>Z</kbd>
+        </button>
+        <button id="btn-restart" class="hud-btn" title="Restart Island (R)">
+          <span class="btn-ico">↻</span>
+          <span class="btn-lbl">Reset</span>
+        </button>
+        <button id="btn-tutorial" class="hud-btn hud-btn-accent" title="Interactive Tutorial">
+          <span class="btn-ico">?</span>
+          <span class="btn-lbl">Tutorial</span>
+        </button>
+        <button id="btn-mute" class="hud-btn hud-btn-icon" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          <span id="mute-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Canvas Stage -->
+    <main id="stage" class="stage">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Interactive Tutorial Floating Banner -->
+      <div id="tutorial-banner" class="tutorial-banner hidden" role="region" aria-live="polite">
+        <div class="tut-left">
+          <div class="tut-step-badge" id="tut-step-badge">STEP 1 / 3</div>
+          <p class="tut-text" id="tut-text">
+            Click the glowing corner hex to plant a Solar Seed. Notice its capacity ring (2 dots = blooms at 2!).
+          </p>
+        </div>
+        <button id="btn-skip-tutorial" class="tut-skip-btn">Skip Tutorial</button>
+      </div>
+
+      <!-- Floating Hover Forecast Pill (bottom-left of stage) -->
+      <div id="forecast-pill" class="forecast-pill hidden"></div>
+
+      <!-- Bottom Legend Strip -->
+      <footer id="hud-bottom" class="hud-bottom">
+        <div class="legend-items">
+          <span class="legend-item">
+            <span class="leg-swatch leg-pips"></span>
+            Pip Ring = Bloom Capacity
+          </span>
+          <span class="legend-item">
+            <span class="leg-swatch leg-mountain"></span>
+            Obsidian Mountain (Wall · Lowers Neighbor Cap)
+          </span>
+          <span class="legend-item">
+            <span class="leg-swatch leg-shrine"></span>
+            Sun Shrine (-1 Cap · +1 First Claim Glow)
+          </span>
+        </div>
+        <div class="hud-stats">
+          <span id="stat-turn">Turn 1</span>
+          <span class="stat-sep">·</span>
+          <span id="stat-chain">Best Chain ×1</span>
+        </div>
+      </footer>
+    </main>
+
+    <!-- TITLE OVERLAY -->
+    <div id="modal-title" class="overlay-backdrop">
+      <div class="modal-card title-card">
+        <div class="title-emblem" aria-hidden="true">
+          <div class="emblem-hex"></div>
+          <div class="emblem-petals"></div>
+        </div>
+        <h1 class="hero-title">HEX BLOOM</h1>
+        <p class="hero-subtitle">Tactile Hex Chain-Reaction Territory Duel</p>
+        <p class="hero-desc">
+          Plant Solar Seeds across warm volcanic archipelagos. Fill a hex to its pip capacity to trigger explosive multi-wave blooms that flip neighboring Coral territory in one stroke.
+        </p>
+        <div class="title-actions">
+          <button id="btn-play-main" class="primary-btn">
+            <span class="btn-glow"></span>
+            <span id="btn-play-label">Play Guided Tutorial</span>
+          </button>
+          <div class="secondary-row">
+            <button id="btn-open-campaign" class="secondary-btn">10 Campaign Islands</button>
+            <button id="btn-open-skirmish" class="secondary-btn">Custom Skirmish</button>
+            <button id="btn-open-tut-from-title" class="secondary-btn">? Tutorial</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAMPAIGN ISLANDS MODAL -->
+    <div id="modal-campaign" class="overlay-backdrop hidden">
+      <div class="modal-card wide-card">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title">Campaign Archipelago</h2>
+            <p class="modal-sub">10 Handcrafted Islands · Master Obsidian traps &amp; Sun Shrines</p>
+          </div>
+          <button class="modal-close" data-close="modal-campaign" aria-label="Close">✕</button>
+        </div>
+        <div id="campaign-grid" class="campaign-grid"></div>
+        <div class="modal-footer">
+          <button id="btn-unlock-all" class="ghost-btn">Unlock All Islands</button>
+          <div class="footer-right">
+            <button id="btn-campaign-to-skirmish" class="secondary-btn">Custom Skirmish</button>
+            <button class="secondary-btn" data-close="modal-campaign">Resume Board</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CUSTOM SKIRMISH MODAL -->
+    <div id="modal-skirmish" class="overlay-backdrop hidden">
+      <div class="modal-card skirmish-card">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title">Custom Skirmish</h2>
+            <p class="modal-sub">Configure AI difficulty, Local 2-Player pass-and-play &amp; island layout</p>
+          </div>
+          <button class="modal-close" data-close="modal-skirmish" aria-label="Close">✕</button>
+        </div>
+
+        <div class="skirmish-section">
+          <label class="section-label">Opponent Mode</label>
+          <div id="skirmish-opponent-group" class="choice-grid cols-4">
+            <button class="choice-btn" data-opponent="easy">Easy AI</button>
+            <button class="choice-btn active" data-opponent="medium">Medium AI</button>
+            <button class="choice-btn" data-opponent="hard">Hard AI</button>
+            <button class="choice-btn" data-opponent="pvp">2P Local</button>
+          </div>
+        </div>
+
+        <div class="skirmish-section">
+          <label class="section-label">Archipelago Layout</label>
+          <div id="skirmish-map-group" class="choice-grid cols-3">
+            <button class="choice-btn active" data-map="classic">Classic Hex (19)</button>
+            <button class="choice-btn" data-map="grand">Grand Atoll (37)</button>
+            <button class="choice-btn" data-map="spires">Obsidian Spires</button>
+            <button class="choice-btn" data-map="shrines">Twin Shrines</button>
+            <button class="choice-btn" data-map="caldera">Volcanic Ring</button>
+            <button class="choice-btn" data-map="random">Random Island</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="secondary-btn" data-close="modal-skirmish">Cancel</button>
+          <button id="btn-start-skirmish" class="primary-btn compact-primary">Launch Skirmish</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTORY / DEFEAT MODAL -->
+    <div id="modal-result" class="overlay-backdrop hidden">
+      <div class="modal-card result-card">
+        <div id="result-badge" class="result-badge badge-gold">SOLAR VICTORY</div>
+        <h2 id="result-title" class="result-title">ISLAND MASTERED!</h2>
+        <p id="result-sub" class="result-sub">You conquered the archipelago in a radiant chain reaction.</p>
+
+        <div class="result-stats">
+          <div class="r-stat">
+            <span class="r-stat-val" id="res-turns">0</span>
+            <span class="r-stat-lbl">Turns</span>
+          </div>
+          <div class="r-stat">
+            <span class="r-stat-val" id="res-chain">×1</span>
+            <span class="r-stat-lbl">Max Chain</span>
+          </div>
+          <div class="r-stat">
+            <span class="r-stat-val" id="res-blooms">0</span>
+            <span class="r-stat-lbl">Total Blooms</span>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btn-result-primary" class="primary-btn compact-primary">Play Campaign Island 1</button>
+          <div class="secondary-row">
+            <button id="btn-result-replay" class="secondary-btn">Replay</button>
+            <button id="btn-result-undo" class="secondary-btn hidden">Undo Last Move</button>
+            <button id="btn-result-campaign" class="secondary-btn">All Islands</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

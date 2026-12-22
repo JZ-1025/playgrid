@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CLOUD HARBOR — Cozy Sky-Island Airship Routing</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Cloud Harbor sky archipelago canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud-top" class="hud-hidden">
+      <div class="hud-group hud-left">
+        <div class="hud-pill mode-pill" id="hud-mode-pill">
+          <span class="mode-dot" id="hud-mode-dot"></span>
+          <span id="hud-mode-label">Harbor Rush</span>
+        </div>
+
+        <div class="hud-pill stat-pill" title="Delivered Cargo Lanterns">
+          <svg class="hud-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.5L14.6 8.3L21 9.1L16.3 13.4L17.6 19.7L12 16.5L6.4 19.7L7.7 13.4L3 9.1L9.4 8.3Z" fill="#ffe28a" stroke="#fff6d6" stroke-width="1.2" stroke-linejoin="round"/>
+          </svg>
+          <span class="stat-value" id="hud-deliveries">0</span>
+          <span class="stat-label">Delivered</span>
+        </div>
+
+        <div class="hud-pill day-pill" title="Harbor Day & Milestone Progress">
+          <svg class="day-ring" viewBox="0 0 28 28" aria-hidden="true">
+            <circle cx="14" cy="14" r="10.5" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2.6"/>
+            <circle id="hud-week-arc" cx="14" cy="14" r="10.5" fill="none" stroke="#ffb088" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="66" stroke-dashoffset="66" transform="rotate(-90 14 14)"/>
+          </svg>
+          <div class="day-text">
+            <span class="stat-value" id="hud-day">Day 1</span>
+            <span class="stat-sub" id="hud-week">Week 1</span>
+          </div>
+        </div>
+
+        <div class="hud-pill best-pill" id="hud-best-pill" title="Best Harbor Rush Score">
+          <span class="stat-label">Best</span>
+          <span class="stat-value" id="hud-best">0</span>
+        </div>
+
+        <div class="hud-pill combo-pill hidden" id="hud-combo-pill">
+          <span id="hud-combo-text">×2 Breeze</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <button class="icon-btn" id="btn-speed" title="Toggle Breeze Speed (1× / 2×)" aria-label="Toggle speed">1×</button>
+        <button class="icon-btn" id="btn-pause" title="Pause / Resume (Space)" aria-label="Pause or resume">
+          <svg id="icon-pause" viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>
+          <svg id="icon-play" class="hidden" viewBox="0 0 24 24" width="16" height="16"><path d="M7 5.5L19 12L7 18.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-mute" title="Mute / Unmute Sound (M)" aria-label="Toggle sound">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="17" height="17"><path d="M4 9.5H8L13 5V19L8 14.5H4Z" fill="currentColor"/><path d="M16.5 8.5C17.8 9.8 18.5 11.2 18.5 12C18.5 12.8 17.8 14.2 16.5 15.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19 6C21 8 21.8 10 21.8 12C21.8 14 21 16 19 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="17" height="17"><path d="M4 9.5H8L13 5V19L8 14.5H4Z" fill="currentColor" opacity="0.65"/><path d="M16 9L21 15M21 9L16 15" stroke="#ff9eb5" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button class="icon-btn text-btn" id="btn-tutorial" title="Replay Interactive Tutorial">? Tutorial</button>
+        <button class="icon-btn" id="btn-menu" title="Back to Title Menu" aria-label="Menu">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Interactive 3-Step Tutorial Banner -->
+    <div id="tutorial-banner" class="hidden" role="status" aria-live="polite">
+      <div class="tutorial-card">
+        <div class="tutorial-meta">
+          <div class="step-dots" aria-hidden="true">
+            <span class="step-dot" data-step="1"></span>
+            <span class="step-dot" data-step="2"></span>
+            <span class="step-dot" data-step="3"></span>
+          </div>
+          <span class="tutorial-step-label" id="tutorial-step-label">STEP 1 OF 3</span>
+          <button id="btn-skip-tutorial" class="skip-btn" type="button">Skip</button>
+        </div>
+        <p class="tutorial-text" id="tutorial-text"></p>
+      </div>
+    </div>
+
+    <!-- Celebratory Sky Toast Banner -->
+    <div id="sky-banner" class="hidden" aria-live="polite">
+      <div class="sky-banner-inner">
+        <span class="sky-banner-title" id="sky-banner-title">SKY HARBOR OPEN!</span>
+        <span class="sky-banner-sub" id="sky-banner-sub">Weave routes &amp; keep the lanterns flowing</span>
+      </div>
+    </div>
+
+    <!-- Pause Pill Indicator -->
+    <div id="pause-indicator" class="hidden">
+      <span>PAUSED — You can still weave &amp; edit routes</span>
+      <button id="btn-resume-pill" type="button">Resume</button>
+    </div>
+
+    <!-- Bottom Route & Fleet Dock -->
+    <footer id="route-dock" class="hud-hidden">
+      <div class="dock-inner">
+        <div class="dock-section" id="route-buttons" role="group" aria-label="Sky-Current Routes">
+          <!-- Populated dynamically by game.js -->
+        </div>
+
+        <div class="dock-divider" aria-hidden="true"></div>
+
+        <div class="fleet-pill" id="fleet-reserve-pill" title="Spare Paper-Wing Airships (auto-deploy to new routes or click + on a route)">
+          <svg class="airship-mini-icon" viewBox="0 0 28 18" aria-hidden="true">
+            <path d="M4 9C6 4.5 13 3.5 21 5.8C24.5 6.8 26 8 26 9C26 10 24.5 11.2 21 12.2C13 14.5 6 13.5 4 9Z" fill="#fff3e6"/>
+            <path d="M11 6.5L17 2.5L15.5 7.2Z" fill="#ffb088"/>
+            <path d="M11 11.5L17 15.5L15.5 10.8Z" fill="#ffb088"/>
+            <path d="M2 6.5L5.5 9L2 11.5Z" fill="#7ce8ff"/>
+          </svg>
+          <span class="fleet-count" id="hud-reserve-ships">2</span>
+          <span class="fleet-label">Fleet</span>
+        </div>
+
+        <button class="dock-tool-btn" id="btn-snip-mode" title="Toggle Snip Tool (or Right-Click any line to remove)">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+            <circle cx="6.5" cy="7.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="6.5" cy="16.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M9 9L19.5 15.5M9 15L19.5 8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>Snip</span>
+        </button>
+      </div>
+      <div class="dock-hint" id="dock-hint">Drag between islands to weave Sky-Currents · Right-click a line to remove</div>
+    </footer>
+
+    <!-- Title Screen Overlay -->
+    <section id="title-overlay" class="modal-backdrop">
+      <div class="title-card">
+        <div class="title-emblem" aria-hidden="true">
+          <svg viewBox="0 0 120 74" width="112" height="68">
+            <defs>
+              <linearGradient id="emb-sky" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffb088"/>
+                <stop offset="55%" stop-color="#cba3ff"/>
+                <stop offset="100%" stop-color="#7ce8ff"/>
+              </linearGradient>
+            </defs>
+            <!-- Curved Sky-Current ribbon -->
+            <path d="M12 52 Q60 12 108 42" fill="none" stroke="url(#emb-sky)" stroke-width="4" stroke-linecap="round" opacity="0.88"/>
+            <!-- Mini left island -->
+            <polygon points="10,50 26,50 18,64" fill="#46356b"/>
+            <ellipse cx="18" cy="50" rx="10" ry="4" fill="#ffeedb"/>
+            <path d="M18 39 L19.6 43.2 L24 43.6 L20.6 46.4 L21.7 50.6 L18 48.3 L14.3 50.6 L15.4 46.4 L12 43.6 L16.4 43.2 Z" fill="#ffe28a"/>
+            <!-- Mini right island -->
+            <polygon points="94,42 110,42 102,56" fill="#46356b"/>
+            <ellipse cx="102" cy="42" rx="10" ry="4" fill="#ffeedb"/>
+            <circle cx="102" cy="36" r="4.6" fill="#ff9eb5"/>
+            <!-- Paper-Wing Airship -->
+            <g transform="translate(60, 26) rotate(-8)">
+              <path d="M-15 0 C-11 -6 1 -7 12 -3 C15 -1.8 17 -0.8 17 0 C17 0.8 15 1.8 12 3 C1 7 -11 6 -15 0 Z" fill="#fff6eb"/>
+              <path d="M-3 -3.5 L6 -11 L3.5 -2.2 Z" fill="#ffb088"/>
+              <path d="M-3 3.5 L6 11 L3.5 2.2 Z" fill="#ffb088"/>
+              <path d="M-19 -4 L-13 0 L-19 4 Z" fill="#7ce8ff"/>
+              <circle cx="4" cy="0" r="2.2" fill="#ffe28a"/>
+            </g>
+          </svg>
+        </div>
+
+        <h1 class="game-title">CLOUD HARBOR</h1>
+        <p class="game-tagline">Weave pastel Sky-Currents &amp; guide paper-wing airships across floating islands</p>
+
+        <div class="mode-grid">
+          <button id="btn-start-rush" class="mode-card rush-card" type="button">
+            <div class="mode-card-header">
+              <span class="mode-badge rush-badge">Escalating</span>
+              <span class="mode-best" id="title-best-rush"></span>
+            </div>
+            <h2>Harbor Rush</h2>
+            <p>Balance bustling islands &amp; keep every overflow ring calm as the archipelago grows.</p>
+          </button>
+
+          <button id="btn-start-zen" class="mode-card zen-card" type="button">
+            <div class="mode-card-header">
+              <span class="mode-badge zen-badge">Endless Chill</span>
+              <span class="mode-best">No Game Over</span>
+            </div>
+            <h2>Zen Breeze</h2>
+            <p>Pure relaxing sky-routing sandbox with gentle generative wind-chimes &amp; zero pressure.</p>
+          </button>
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-title-tutorial" class="secondary-btn" type="button">? Interactive 3-Step Tutorial</button>
+        </div>
+
+        <p class="controls-footnote">
+          <strong>Click &amp; Drag</strong> between islands to weave routes · <strong>Right-click</strong> a segment to remove · <strong>Space</strong> Pause · <strong>M</strong> Mute
+        </p>
+      </div>
+    </section>
+
+    <!-- Cozy Milestone Upgrade Modal -->
+    <section id="upgrade-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="upgrade-heading">
+      <div class="modal-card upgrade-card-shell">
+        <div class="modal-kicker" id="upgrade-kicker">WEEK 1 COMPLETE</div>
+        <h2 id="upgrade-heading">Choose a Harbor Blessing</h2>
+        <p class="modal-sub" id="upgrade-sub">Your sky-harbor is thriving. Pick one upgrade for the week ahead:</p>
+        <div class="upgrade-choices" id="upgrade-choices">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Harbor Rush Game Over / Summary Modal -->
+    <section id="gameover-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-heading">
+      <div class="modal-card gameover-card">
+        <div class="modal-kicker" id="gameover-kicker">TWILIGHT REST</div>
+        <h2 id="gameover-heading">A Sky Island Overflowed</h2>
+        <p class="modal-sub" id="gameover-sub">Too many lanterns waited at the harbor dock, so the airships anchored for the night.</p>
+
+        <div class="summary-stats">
+          <div class="summary-stat">
+            <span class="summary-val" id="go-deliveries">0</span>
+            <span class="summary-lbl">Deliveries</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-val" id="go-days">1</span>
+            <span class="summary-lbl">Days Survived</span>
+          </div>
+          <div class="summary-stat">
+            <span class="summary-val" id="go-best">0</span>
+            <span class="summary-lbl">Best Score</span>
+          </div>
+        </div>
+
+        <div class="new-best-pill hidden" id="go-new-best">★ New Harbor Record!</div>
+
+        <div class="gameover-actions">
+          <button id="btn-go-retry" class="primary-btn" type="button">Sail Again</button>
+          <button id="btn-go-zen" class="secondary-btn" type="button">Try Zen Breeze</button>
+          <button id="btn-go-menu" class="ghost-btn" type="button">Title Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

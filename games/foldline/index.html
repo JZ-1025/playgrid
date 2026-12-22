@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FOLDLINE — Origami Sheet-Folding Puzzle</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Drafting Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand" aria-label="FOLDLINE">
+          <svg class="brand-mark" viewBox="0 0 28 28" width="24" height="24" aria-hidden="true">
+            <polygon points="14,2 26,14 14,26 2,14" fill="#f7f1e3" opacity="0.95"/>
+            <polygon points="14,2 26,14 14,14" fill="#f6b93b"/>
+            <polygon points="14,14 26,14 14,26" fill="#38e8d6" opacity="0.9"/>
+            <line x1="14" y1="2" x2="14" y2="26" stroke="#111520" stroke-width="1.2" stroke-dasharray="2 2"/>
+            <line x1="2" y1="14" x2="26" y2="14" stroke="#111520" stroke-width="1.2"/>
+          </svg>
+          <span class="brand-word">FOLDLINE</span>
+        </div>
+
+        <button id="stagePillBtn" class="stage-pill" type="button" title="Open stage select">
+          <span id="stageIndexText" class="stage-index">01 / 12</span>
+          <span class="stage-sep">·</span>
+          <span id="stageTitleText" class="stage-title">First Crease</span>
+          <span class="pill-caret">▾</span>
+        </button>
+      </div>
+
+      <div class="topbar-center">
+        <div class="metric-pill">
+          <span class="metric-label">FOLDS</span>
+          <span id="foldCountText" class="metric-val">0</span>
+          <span class="metric-slash">/</span>
+          <span id="parCountText" class="metric-par">1</span>
+        </div>
+        <div class="metric-pill stars-pill" title="Star rating for current fold count">
+          <span id="liveStarsText" class="live-stars" aria-label="Three stars available">★★★</span>
+        </div>
+        <div id="modeBadge" class="mode-badge hidden">Tutorial 1/3</div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="undoBtn" class="tool-btn" type="button" title="Undo last fold (Z)">
+          <span class="btn-ico">↶</span>
+          <span class="btn-lbl">Undo</span>
+          <kbd>Z</kbd>
+        </button>
+        <button id="resetBtn" class="tool-btn" type="button" title="Reset sheet (R)">
+          <span class="btn-ico">⟲</span>
+          <span class="btn-lbl">Reset</span>
+          <kbd>R</kbd>
+        </button>
+        <button id="hintBtn" class="tool-btn accent-hint" type="button" title="Show optimal next fold (H)">
+          <span class="btn-ico">✦</span>
+          <span class="btn-lbl">Hint</span>
+          <kbd>H</kbd>
+        </button>
+        <button id="guideBtn" class="tool-btn" type="button" title="Toggle target silhouette guide (G)">
+          <span class="btn-ico">⊞</span>
+          <span class="btn-lbl">Guide</span>
+          <kbd>G</kbd>
+        </button>
+        <button id="tutorialBtn" class="tool-btn" type="button" title="Replay interactive tutorial">
+          <span class="btn-ico">?</span>
+          <span class="btn-lbl">Tutorial</span>
+        </button>
+        <button id="muteBtn" class="tool-btn icon-only" type="button" title="Mute / Unmute audio (M)" aria-label="Toggle sound">
+          <span id="muteIcon" class="btn-ico">♪</span>
+        </button>
+        <button id="stagesBtn" class="tool-btn" type="button" title="Stage select">
+          <span class="btn-lbl">Stages</span>
+          <span id="totalStarsBadge" class="total-stars">0/36</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Drafting Table -->
+    <main class="workspace">
+      <!-- Primary Canvas Board -->
+      <section class="mat-stage" aria-label="Origami drafting board">
+        <canvas id="boardCanvas" width="900" height="600"></canvas>
+
+        <!-- Compact Non-blocking Tutorial Strip -->
+        <div id="tutorialBanner" class="tutorial-banner hidden" role="status" aria-live="polite">
+          <div class="tut-left">
+            <span id="tutStepBadge" class="tut-step">TUTORIAL 1 / 3</span>
+            <p id="tutMessage" class="tut-msg">Hover the glowing center crease and click the RIGHT flap to fold it left!</p>
+          </div>
+          <div class="tut-actions">
+            <button id="tutSkipBtn" class="tut-skip-btn" type="button">Skip</button>
+          </div>
+        </div>
+
+        <!-- Stage Clear Floating Banner -->
+        <div id="clearOverlay" class="clear-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="clearTitle">
+          <div class="clear-card">
+            <div class="clear-kicker" id="clearKicker">PAR PERFECT</div>
+            <h2 id="clearTitle" class="clear-title">First Crease</h2>
+            <div id="clearStars" class="clear-stars" aria-label="Stars earned">★★★</div>
+            <div class="clear-stats">
+              <div class="clear-stat">
+                <span class="cs-label">FOLDS</span>
+                <span id="clearFolds" class="cs-val">1</span>
+              </div>
+              <div class="clear-stat-div"></div>
+              <div class="clear-stat">
+                <span class="cs-label">PAR</span>
+                <span id="clearPar" class="cs-val">1</span>
+              </div>
+              <div class="clear-stat-div"></div>
+              <div class="clear-stat">
+                <span class="cs-label">BEST</span>
+                <span id="clearBest" class="cs-val">1</span>
+              </div>
+            </div>
+            <div class="clear-buttons">
+              <button id="clearReplayBtn" class="modal-btn ghost" type="button">Replay</button>
+              <button id="clearStagesBtn" class="modal-btn ghost" type="button">Stages</button>
+              <button id="clearNextBtn" class="modal-btn primary" type="button">Next Puzzle →</button>
+            </div>
+            <div id="clearHintLine" class="clear-hint-line">Press Enter or Space to continue</div>
+          </div>
+        </div>
+
+        <!-- Dead-end / Info Toast -->
+        <div id="statusToast" class="status-toast hidden" role="status"></div>
+      </section>
+
+      <!-- Right Reference Rail -->
+      <aside class="side-rail">
+        <div class="rail-card target-card">
+          <div class="rail-head">
+            <span class="rail-title">TARGET</span>
+            <span id="targetSizeTag" class="size-tag">2×2</span>
+          </div>
+          <div class="target-frame">
+            <canvas id="targetCanvas" width="192" height="192"></canvas>
+          </div>
+          <div id="colorLegend" class="color-legend"></div>
+        </div>
+
+        <div class="rail-card info-card">
+          <div class="rail-head">
+            <span class="rail-title">DRAFTING NOTES</span>
+            <span id="sheetSizeTag" class="size-tag">4×2</span>
+          </div>
+          <p id="puzzleNoteText" class="puzzle-note">Fold along any dashed line. Click the side you want to flip across.</p>
+          <div class="rule-rows">
+            <div class="rule-row">
+              <span class="swatch-vellum"></span>
+              <span>Blank vellum lets ink show through.</span>
+            </div>
+            <div class="rule-row">
+              <span class="swatch-peek"></span>
+              <span>Corner tab reveals ink tucked below.</span>
+            </div>
+            <div class="rule-row">
+              <span class="swatch-depth"></span>
+              <span>Thicker edges mean more paper plies.</span>
+            </div>
+          </div>
+          <div id="railFeedback" class="rail-feedback">Hover a crease to preview your fold.</div>
+        </div>
+
+        <div class="rail-card nav-card">
+          <div class="nav-row">
+            <button id="prevStageBtn" class="nav-btn" type="button" title="Previous puzzle">← Prev</button>
+            <button id="nextStageBtn" class="nav-btn" type="button" title="Next puzzle">Next →</button>
+          </div>
+          <div class="hotkey-bar">
+            <span><kbd>Z</kbd> Undo</span>
+            <span><kbd>R</kbd> Reset</span>
+            <span><kbd>H</kbd> Hint</span>
+            <span><kbd>G</kbd> Guide</span>
+            <span><kbd>M</kbd> Mute</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Stage Select Drawer -->
+    <div id="stageModal" class="stage-modal hidden" role="dialog" aria-modal="true" aria-labelledby="stageModalTitle">
+      <div class="stage-backdrop" id="stageBackdrop"></div>
+      <div class="stage-drawer">
+        <div class="drawer-head">
+          <div>
+            <h2 id="stageModalTitle" class="drawer-title">Select Sheet</h2>
+            <p class="drawer-sub">12 handcrafted origami puzzles · <span id="drawerProgressText">0 / 12 solved · 0 / 36 ★</span></p>
+          </div>
+          <div class="drawer-actions">
+            <button id="resetProgressBtn" class="drawer-reset-btn" type="button">Reset Progress</button>
+            <button id="closeStageModalBtn" class="drawer-close-btn" type="button" aria-label="Close stage select">✕</button>
+          </div>
+        </div>
+        <div id="stageGrid" class="stage-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

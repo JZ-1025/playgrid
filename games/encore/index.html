@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENCORE — Keep the Song Alive</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" tabindex="0" aria-label="ENCORE rhythm dungeon"></canvas>
+
+    <!-- Compact Top HUD -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="hud-chip floor-chip">
+          <span id="hud-floor-num">F1</span>
+          <span class="chip-sep">·</span>
+          <span id="hud-floor-name">Basement Tapes</span>
+          <span class="bpm-pill" id="hud-bpm">104 BPM</span>
+        </div>
+        <div class="hud-chip layer-chip" title="The music is your health">
+          <span class="layer-label">SONG</span>
+          <div id="hud-layers" class="layer-bars">
+            <span class="lbar" data-l="0" title="Kick"><i></i><em>K</em></span>
+            <span class="lbar" data-l="1" title="Bass"><i></i><em>B</em></span>
+            <span class="lbar" data-l="2" title="Hats"><i></i><em>H</em></span>
+            <span class="lbar" data-l="3" title="Chords"><i></i><em>C</em></span>
+            <span class="lbar" data-l="4" title="Lead"><i></i><em>L</em></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="hud-boss-bar" class="boss-bar hidden">
+          <span class="boss-name">THE SILENCE</span>
+          <div class="boss-track"><div id="hud-boss-fill" class="boss-fill"></div></div>
+          <span id="hud-boss-hp" class="boss-hp">12/12</span>
+        </div>
+        <div id="hud-mods" class="mod-strip"></div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-chip streak-chip">
+          <span class="stat-k">STREAK</span>
+          <strong id="hud-streak">0</strong>
+          <span id="hud-mult" class="mult-badge">×1</span>
+          <div class="restore-bar" title="On-beat streak to restore next layer">
+            <div id="hud-restore-fill" class="restore-fill"></div>
+          </div>
+        </div>
+        <div class="hud-chip score-chip">
+          <span class="stat-k">SCORE</span>
+          <strong id="hud-score">0</strong>
+        </div>
+        <button id="btn-hud-tutorial" class="icon-btn" title="Soundcheck Tutorial">?</button>
+        <button id="btn-hud-settings" class="icon-btn" title="Settings & Latency">⚙</button>
+        <button id="btn-hud-mute" class="icon-btn" title="Mute (M)">♪</button>
+        <button id="btn-hud-pause" class="icon-btn" title="Pause (Esc)">⏸</button>
+      </div>
+    </header>
+
+    <!-- Soundcheck Interactive Tutorial Banner -->
+    <aside id="tut-banner" class="tut-banner hidden">
+      <div class="tut-step-tag" id="tut-step-tag">SOUNDCHECK 1 / 5</div>
+      <div class="tut-copy">
+        <h3 id="tut-title">Move on the beat</h3>
+        <p id="tut-body">Watch the markers slide into the center. Press WASD or Arrows as they meet.</p>
+      </div>
+      <div class="tut-right">
+        <span id="tut-progress" class="tut-progress">0 / 4</span>
+        <button id="btn-tut-skip" class="btn ghost sm">Skip →</button>
+      </div>
+    </aside>
+
+    <!-- Floating Announcement Banner -->
+    <div id="announce" class="announce hidden"></div>
+
+    <!-- TITLE SCREEN -->
+    <section id="screen-title" class="overlay">
+      <div class="title-card">
+        <div class="title-eyebrow">RHYTHM DUNGEON · PROCEDURAL WEB AUDIO</div>
+        <h1 class="title-logo">ENCORE</h1>
+        <p class="title-tagline">Keep the song alive.</p>
+
+        <div class="layer-legend">
+          <span class="leg-pill l0">Kick</span>
+          <span class="leg-pill l1">Bass</span>
+          <span class="leg-pill l2">Hats</span>
+          <span class="leg-pill l3">Chords</span>
+          <span class="leg-pill l4">Lead</span>
+        </div>
+        <p class="title-blurb">
+          Every hit silences an instrument. Chain on-beat moves to bring the music back.<br />
+          Lose the last Kick drum, and the song ends.
+        </p>
+
+        <div class="title-actions">
+          <button id="btn-play" class="btn primary lg">▶ Play</button>
+          <button id="btn-tutorial" class="btn secondary">? Soundcheck</button>
+          <button id="btn-endless" class="btn accent hidden">∞ Endless</button>
+          <button id="btn-settings" class="btn ghost">⚙ Settings</button>
+        </div>
+
+        <div id="title-records" class="records-row hidden">
+          <span>BEST <strong id="rec-best">0</strong></span>
+          <span>·</span>
+          <span>DEEPEST <strong id="rec-floor">Floor 1</strong></span>
+        </div>
+
+        <div class="controls-hint">
+          <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move &amp; Attack on beat</span>
+          <span><kbd>M</kbd> Mute</span>
+          <span><kbd>Esc</kbd> Pause</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- BETWEEN-FLOOR MODIFIER CHOICE -->
+    <section id="screen-mod" class="overlay hidden">
+      <div class="modal-card wide">
+        <div class="modal-eyebrow" id="mod-eyebrow">FLOOR CLEARED</div>
+        <h2 class="modal-title">Choose an Encore Arrangement</h2>
+        <p class="modal-sub" id="mod-sub">Pick one upgrade before descending into the next tempo.</p>
+        <div id="mod-cards" class="mod-grid"></div>
+      </div>
+    </section>
+
+    <!-- PAUSE SCREEN -->
+    <section id="screen-pause" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-eyebrow">INTERMISSION</div>
+        <h2 class="modal-title">Paused</h2>
+        <div class="modal-actions col">
+          <button id="btn-resume" class="btn primary">▶ Resume</button>
+          <button id="btn-pause-settings" class="btn secondary">⚙ Settings &amp; Calibration</button>
+          <button id="btn-pause-tutorial" class="btn ghost">? Replay Soundcheck</button>
+          <button id="btn-pause-restart" class="btn ghost">↻ Restart Run</button>
+          <button id="btn-pause-title" class="btn ghost">← Title Screen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS & LATENCY CALIBRATION MODAL -->
+    <section id="screen-settings" class="overlay hidden">
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <div>
+            <div class="modal-eyebrow">AUDIO &amp; TIMING</div>
+            <h2 class="modal-title">Settings</h2>
+          </div>
+          <button id="btn-settings-close" class="icon-btn">✕</button>
+        </div>
+
+        <div class="setting-list">
+          <label class="setting-row">
+            <div>
+              <strong>Master Volume</strong>
+              <small id="val-volume">80%</small>
+            </div>
+            <input id="inp-volume" type="range" min="0" max="100" value="80" />
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <strong>Relaxed Timing Window</strong>
+              <small>Widens on-beat window from ±130ms to ±200ms</small>
+            </div>
+            <input id="inp-relaxed" type="checkbox" class="toggle" />
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <strong>Reduced Motion</strong>
+              <small>Softens screen shake and floor flashes</small>
+            </div>
+            <input id="inp-reduced" type="checkbox" class="toggle" />
+          </label>
+
+          <div class="setting-row col-row">
+            <div class="setting-row-top">
+              <div>
+                <strong>Audio Latency Offset</strong>
+                <small id="val-offset">0 ms</small>
+              </div>
+              <button id="btn-cal-reset" class="btn ghost sm">Reset 0ms</button>
+            </div>
+            <input id="inp-offset" type="range" min="-150" max="150" step="5" value="0" />
+            <div class="cal-box">
+              <div class="cal-info">
+                <strong>Auto-Calibrate (8 Beats)</strong>
+                <small id="cal-status">Press Start, then tap Space or click Tap on every kick.</small>
+              </div>
+              <div class="cal-actions">
+                <button id="btn-cal-start" class="btn secondary sm">Start Metronome</button>
+                <button id="btn-cal-tap" class="btn primary sm hidden">TAP (Space)</button>
+              </div>
+              <div id="cal-dots" class="cal-dots hidden">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-settings-done" class="btn primary">Done</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME OVER (SILENCE) -->
+    <section id="screen-gameover" class="overlay hidden">
+      <div class="modal-card silence-card">
+        <div class="modal-eyebrow danger">SILENCE</div>
+        <h2 class="modal-title">The Song Stopped</h2>
+        <p class="modal-sub" id="go-sub">You fell on Floor 1.</p>
+        <div id="go-stats" class="stats-grid"></div>
+        <div class="modal-actions">
+          <button id="btn-go-retry" class="btn primary">↻ Play Again</button>
+          <button id="btn-go-title" class="btn ghost">Title</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VICTORY ("ENCORE!") -->
+    <section id="screen-victory" class="overlay hidden">
+      <div class="modal-card victory-card">
+        <div class="modal-eyebrow gold">THE SILENCE DEFEATED</div>
+        <h2 class="modal-title">ENCORE!</h2>
+        <p class="modal-sub">All 5 layers ring out across the vault. Endless Mode is now unlocked.</p>
+        <div id="vic-stats" class="stats-grid"></div>
+        <div class="modal-actions">
+          <button id="btn-vic-endless" class="btn primary">∞ Continue Endless</button>
+          <button id="btn-vic-replay" class="btn secondary">↻ New Run</button>
+          <button id="btn-vic-title" class="btn ghost">Title</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

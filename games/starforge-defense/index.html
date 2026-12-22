@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>STARFORGE DEFENSE — Orbital Ring Tower Defense</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Starforge Defense Tactical Arena"></canvas>
+
+    <!-- Top Tactical HUD -->
+    <header id="topHud" class="hud-bar">
+      <div class="hud-left">
+        <div class="brand-badge">
+          <span class="brand-dot"></span>
+          <span class="brand-title">STARFORGE</span>
+        </div>
+        <div class="stat-pill stat-hp" title="Star Core Integrity">
+          <span class="stat-icon">◆</span>
+          <span class="stat-label">CORE</span>
+          <span id="hudHp" class="stat-value">20/20</span>
+        </div>
+        <div class="stat-pill stat-shards" title="Star-Shards">
+          <span class="stat-icon">✦</span>
+          <span id="hudShards" class="stat-value">135</span>
+        </div>
+        <div class="stat-pill stat-score" title="Score">
+          <span class="stat-label">SCORE</span>
+          <span id="hudScore" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill stat-best" title="Best Wave & High Score">
+          <span class="stat-label">BEST</span>
+          <span id="hudBest" class="stat-value">W0 · 0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="wave-readout">
+          <span id="hudWaveNum" class="wave-num">TRAINING</span>
+          <span id="hudWaveName" class="wave-name">ORBITAL CALIBRATION</span>
+        </div>
+        <div id="bossBarWrap" class="boss-bar-wrap hidden">
+          <span id="bossName" class="boss-name">DREADNOUGHT</span>
+          <div class="boss-bar-track">
+            <div id="bossBarFill" class="boss-bar-fill"></div>
+          </div>
+          <span id="bossHpText" class="boss-hp-text">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btnSpeed" class="hud-btn" title="Toggle Game Speed (1x / 2x)">1×</button>
+        <button id="btnPause" class="hud-btn" title="Pause / Resume (P)">⏸</button>
+        <button id="btnMute" class="hud-btn" title="Mute / Unmute Audio (M)">🔊</button>
+        <button id="btnTutorial" class="hud-btn hud-btn-accent" title="Launch Interactive Tutorial">? Tutorial</button>
+        <button id="btnRestart" class="hud-btn" title="Restart Defense">↺</button>
+      </div>
+    </header>
+
+    <!-- Interactive Tutorial Banner -->
+    <section id="tutorialBanner" class="tutorial-banner hidden" aria-live="polite">
+      <div class="tutorial-badge" id="tutorialStepTag">STEP 1 / 3</div>
+      <div class="tutorial-text" id="tutorialText">
+        Click the pulsing Inner Ring Socket and build a PULSE TURRET (costs 50 Star-Shards).
+      </div>
+      <button id="btnSkipTutorial" class="tutorial-skip-btn">Skip</button>
+    </section>
+
+    <!-- Floating Event Toast -->
+    <div id="centerToast" class="center-toast hidden" aria-live="polite">
+      <div id="centerToastSub" class="toast-sub">SYSTEM STATUS</div>
+      <div id="centerToastMain" class="toast-main">ORBITAL DEFENSE ONLINE</div>
+    </div>
+
+    <!-- Compact Bottom Tactical Dock -->
+    <footer id="bottomDock" class="bottom-dock">
+      <!-- Rotate Controls (Always handy for mouse/trackpad alongside Q/E & Ring Handle drag) -->
+      <div class="dock-rotate" id="dockRotate">
+        <button id="btnRotCCW" class="rot-btn" title="Rotate Inner Ring Counter-Clockwise (Hold Q or Left)">
+          <span class="rot-arrow">⟲</span>
+          <span class="rot-key">Q</span>
+        </button>
+        <div class="rot-label">RING</div>
+        <button id="btnRotCW" class="rot-btn" title="Rotate Inner Ring Clockwise (Hold E or Right)">
+          <span class="rot-key">E</span>
+          <span class="rot-arrow">⟳</span>
+        </button>
+      </div>
+
+      <!-- Context-sensitive Center Panel -->
+      <div class="dock-main" id="dockMain">
+        <!-- Idle Hint Panel -->
+        <div id="dockIdle" class="dock-mode dock-idle">
+          <div class="idle-hint-primary">Select any <strong>Inner</strong> or <strong>Outer Socket</strong> to build or upgrade turrets</div>
+          <div class="idle-hint-keys">
+            <span><kbd>Q</kbd>/<kbd>E</kbd> or Drag Ring Handle to Rotate</span>
+            <span><kbd>1</kbd>-<kbd>4</kbd> Build</span>
+            <span><kbd>U</kbd> Upgrade</span>
+            <span><kbd>Space</kbd> Call Wave</span>
+          </div>
+        </div>
+
+        <!-- Build Turret Panel -->
+        <div id="dockBuild" class="dock-mode dock-build hidden">
+          <div class="build-header">
+            <span id="buildSocketTag" class="socket-tag">INNER SOCKET</span>
+            <button id="btnCloseBuild" class="mini-close" title="Deselect (Esc)">✕</button>
+          </div>
+          <div class="turret-cards" id="turretCards">
+            <button class="turret-card" data-turret="pulse" id="card-pulse">
+              <div class="tc-top">
+                <span class="tc-dot tc-pulse"></span>
+                <span class="tc-name">Pulse</span>
+                <span class="tc-key">1</span>
+              </div>
+              <div class="tc-role">Rapid Kinetic</div>
+              <div class="tc-cost">✦ 50</div>
+            </button>
+            <button class="turret-card" data-turret="tesla" id="card-tesla">
+              <div class="tc-top">
+                <span class="tc-dot tc-tesla"></span>
+                <span class="tc-name">Arc Tesla</span>
+                <span class="tc-key">2</span>
+              </div>
+              <div class="tc-role">Chains 3-5</div>
+              <div class="tc-cost">✦ 85</div>
+            </button>
+            <button class="turret-card" data-turret="cryo" id="card-cryo">
+              <div class="tc-top">
+                <span class="tc-dot tc-cryo"></span>
+                <span class="tc-name">Cryo Nova</span>
+                <span class="tc-key">3</span>
+              </div>
+              <div class="tc-role">Frost Slow</div>
+              <div class="tc-cost">✦ 75</div>
+            </button>
+            <button class="turret-card" data-turret="solar" id="card-solar">
+              <div class="tc-top">
+                <span class="tc-dot tc-solar"></span>
+                <span class="tc-name">Solar Lance</span>
+                <span class="tc-key">4</span>
+              </div>
+              <div class="tc-role">Lane Pierce</div>
+              <div class="tc-cost">✦ 120</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Upgrade / Sell Panel -->
+        <div id="dockUpgrade" class="dock-mode dock-upgrade hidden">
+          <div class="upg-info">
+            <div class="upg-title-row">
+              <span id="upgDot" class="tc-dot"></span>
+              <span id="upgName" class="upg-name">Pulse Turret</span>
+              <span id="upgTier" class="upg-tier">TIER I</span>
+              <span id="upgRingTag" class="socket-tag">INNER</span>
+            </div>
+            <div id="upgStats" class="upg-stats">DMG 16 · RATE 2.3/s · RNG 168</div>
+          </div>
+          <div class="upg-actions">
+            <button id="btnUpgrade" class="action-btn action-upgrade">
+              <span class="act-label">UPGRADE</span>
+              <span id="upgCostText" class="act-sub">✦ 65</span>
+            </button>
+            <button id="btnSell" class="action-btn action-sell">
+              <span class="act-label">SELL</span>
+              <span id="sellRefundText" class="act-sub">+35 ✦</span>
+            </button>
+            <button id="btnCloseUpg" class="mini-close" title="Deselect (Esc)">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wave Call / Status Button -->
+      <div class="dock-wave">
+        <button id="btnCallWave" class="wave-call-btn">
+          <span id="waveBtnTop" class="wave-btn-top">NEXT WAVE</span>
+          <span id="waveBtnSub" class="wave-btn-sub">READY</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Victory / Game Over Modal -->
+    <div id="endModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div id="endBadge" class="modal-badge">MISSION STATUS</div>
+        <h1 id="endTitle" class="modal-title">STAR CORE BREACHED</h1>
+        <p id="endSubtitle" class="modal-sub">The void fleet overwhelmed the orbital perimeter.</p>
+        <div class="modal-stats">
+          <div class="m-stat">
+            <span class="m-label">WAVE REACHED</span>
+            <span id="endWave" class="m-val">1</span>
+          </div>
+          <div class="m-stat">
+            <span class="m-label">FINAL SCORE</span>
+            <span id="endScore" class="m-val">0</span>
+          </div>
+          <div class="m-stat">
+            <span class="m-label">BEST RECORD</span>
+            <span id="endBest" class="m-val">W1 · 0</span>
+          </div>
+          <div class="m-stat">
+            <span class="m-label">HOSTILES CLEARED</span>
+            <span id="endKills" class="m-val">0</span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btnEndless" class="modal-btn modal-btn-gold hidden">ENTER ENDLESS MODE</button>
+          <button id="btnPlayAgain" class="modal-btn modal-btn-primary">DEPLOY AGAIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
