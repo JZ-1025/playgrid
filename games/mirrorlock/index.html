@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MIRRORLOCK — Time-Freeze Ricochet Glass Shooter</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="rayCanvas" width="480" height="270"></canvas>
+    <canvas id="overlayCanvas"></canvas>
+
+    <!-- In-Game Minimalist HUD -->
+    <div id="hud" class="hidden" aria-hidden="true">
+      <div class="hud-top">
+        <div class="hud-cluster hud-left">
+          <div class="hud-pill hud-room">
+            <span id="hudRoomCode" class="mono accent">R01</span>
+            <span id="hudRoomName">FIRST REFLECTION</span>
+          </div>
+          <div class="hud-stats">
+            <div class="hud-pill mono">
+              <span class="label">TIME</span>
+              <span id="hudTimer">0.00s</span>
+            </div>
+            <div class="hud-pill mono">
+              <span class="label">LEFT</span>
+              <span id="hudEnemies">0</span>
+            </div>
+            <div class="hud-pill mono">
+              <span class="label">SCORE</span>
+              <span id="hudScore">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-cluster hud-center">
+          <div id="timeChip" class="time-chip frozen mono">
+            <span class="dot"></span>
+            <span id="timeChipText">0.08× FROZEN</span>
+          </div>
+          <div id="tutorialBanner" class="tutorial-banner hidden">
+            <div class="tut-head">
+              <span id="tutStepLabel" class="mono accent">STEP 1/3</span>
+              <button id="btnSkipTutorial" class="mini-btn" type="button">SKIP</button>
+            </div>
+            <div id="tutStepText" class="tut-text"></div>
+          </div>
+        </div>
+
+        <div class="hud-cluster hud-right">
+          <div class="minimap-card">
+            <div class="minimap-head mono">
+              <span>BOUNCE MAP</span>
+              <span id="lockBadge" class="lock-badge">READY</span>
+            </div>
+            <canvas id="minimapCanvas" width="152" height="152"></canvas>
+          </div>
+          <div class="hud-actions">
+            <button id="btnTutorialHud" class="icon-btn" type="button" title="Tutorial (?)">?</button>
+            <button id="btnMuteHud" class="icon-btn" type="button" title="Mute (M)">🔊</button>
+            <button id="btnRetryHud" class="icon-btn" type="button" title="Retry (R)">↻</button>
+            <button id="btnPauseHud" class="icon-btn" type="button" title="Pause (P / Esc)">⏸</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="announceBanner" class="announce-banner hidden"></div>
+
+      <div class="hud-bottom">
+        <div id="pointerHint" class="pointer-hint">Click canvas to lock mouse · or Drag / ←→ to look</div>
+        <div class="controls-strip mono">
+          <span><b>WASD</b> Move/Time</span>
+          <span><b>Mouse/←→</b> Look</span>
+          <span><b>LMB/F</b> Fire</span>
+          <span><b>RMB/Shift</b> Sight</span>
+          <span><b>R</b> Retry</span>
+          <span><b>P</b> Pause</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Overlay -->
+    <div id="titleOverlay" class="overlay">
+      <div class="title-card">
+        <div class="brand-kicker mono">ARCHITECTURAL TIME-FREEZE FPS</div>
+        <h1 class="brand-title">MIRROR<span>LOCK</span></h1>
+        <p class="brand-sub">Time freezes when you stand still. Bank crystal bolts off cyan mirrors to shatter shielded guards at 2× Gold and 4× White-Hot.</p>
+
+        <div class="title-actions">
+          <button id="btnPlay" class="btn btn-primary" type="button">PLAY</button>
+          <button id="btnEndless" class="btn btn-secondary" type="button">ENDLESS</button>
+          <button id="btnTutorialTitle" class="btn btn-ghost" type="button">? TUTORIAL</button>
+        </div>
+
+        <div class="room-select-wrap">
+          <div class="room-select-head mono">
+            <span>TACTICAL GLASS ROOMS</span>
+            <span id="totalStarsLabel">0 / 24 ★</span>
+          </div>
+          <div id="roomGrid" class="room-grid"></div>
+        </div>
+
+        <div class="title-footer mono">
+          <span><b>WASD</b> Time/Move</span>
+          <span><b>Drag/Lock/←→</b> Aim</span>
+          <span><b>Click/F</b> Fire</span>
+          <span><b>M</b> Mute</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="brand-kicker mono">SYSTEM SUSPENDED</div>
+        <h2 class="modal-title">PAUSED</h2>
+        <div id="pauseRoomInfo" class="modal-sub mono">ROOM 01</div>
+        <div class="modal-actions">
+          <button id="btnResume" class="btn btn-primary" type="button">RESUME</button>
+          <button id="btnRestartPause" class="btn btn-secondary" type="button">RESTART</button>
+          <button id="btnTutorialPause" class="btn btn-ghost" type="button">? TUTORIAL</button>
+          <button id="btnMutePause" class="btn btn-ghost" type="button">AUDIO: ON</button>
+          <button id="btnTitlePause" class="btn btn-ghost" type="button">TITLE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Room Clear / Victory / Defeat / Endless Over Overlay -->
+    <div id="resultOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <div id="resultKicker" class="brand-kicker mono">CHAMBER CLEARED</div>
+        <h2 id="resultTitle" class="modal-title">SHATTERED</h2>
+        <div id="resultStars" class="result-stars">★★★</div>
+        <div id="resultStats" class="result-stats mono">
+          <div class="stat-box"><span class="label">TIME</span><span id="resTime">0.00s</span></div>
+          <div class="stat-box"><span class="label">BEST</span><span id="resBest">—</span></div>
+          <div class="stat-box"><span class="label">BANK</span><span id="resBank">0</span></div>
+          <div class="stat-box"><span class="label">SCORE</span><span id="resScore">0</span></div>
+        </div>
+        <div id="resultNote" class="modal-sub"></div>
+        <div class="modal-actions">
+          <button id="btnResultPrimary" class="btn btn-primary" type="button">NEXT ROOM</button>
+          <button id="btnResultRetry" class="btn btn-secondary" type="button">RETRY</button>
+          <button id="btnResultTitle" class="btn btn-ghost" type="button">TITLE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

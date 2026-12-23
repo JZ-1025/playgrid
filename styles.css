@@ -1414,9 +1414,31 @@ a {
 }
 
 .related-grid .game-tile {
-  height: 118px;
+  height: 124px;
   grid-column: span 1 !important;
   grid-row: span 1 !important;
+}
+
+.related-grid .tile-body {
+  padding: 10px 12px;
+}
+
+.related-grid .tile-2x2 .tile-title,
+.related-grid .tile-title {
+  font-size: 13.5px;
+  line-height: 1.22;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.related-grid .tile-sub {
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 155px;
 }
 
 /* =========================================================================

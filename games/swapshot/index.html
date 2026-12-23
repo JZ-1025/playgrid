@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SWAPSHOT — Position-Swap Arena Shooter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <canvas id="gameCanvas" width="960" height="540" aria-label="SWAPSHOT 3D Arena"></canvas>
+
+      <div id="reticle" class="hidden" aria-hidden="true">
+        <div class="ret-ring"></div>
+        <div class="ret-dot"></div>
+        <div class="ret-arm ret-top"></div>
+        <div class="ret-arm ret-right"></div>
+        <div class="ret-arm ret-bottom"></div>
+        <div class="ret-arm ret-left"></div>
+        <div class="ret-hit"></div>
+        <div id="swapTag" class="hidden">[SWAP]</div>
+        <div id="critTag" class="hidden">CRIT &times;3</div>
+      </div>
+
+      <div id="hud" class="hidden">
+        <div class="hud-tl">
+          <div class="stat-bar">
+            <div class="stat-label"><span>SHIELD</span><span id="shieldText">100</span></div>
+            <div class="bar-track"><div id="shieldBar" class="bar-fill shield-fill"></div></div>
+          </div>
+          <div class="stat-bar">
+            <div class="stat-label"><span>HULL</span><span id="hpText">100</span></div>
+            <div class="bar-track"><div id="hpBar" class="bar-fill hp-fill"></div></div>
+          </div>
+          <div class="ammo-box">
+            <div id="ammoPips" class="ammo-pips"></div>
+            <div class="ammo-readout"><span id="ammoText">18</span><span class="ammo-max">/18</span> <span id="reloadTag" class="hidden">RELOAD</span></div>
+          </div>
+        </div>
+
+        <div class="hud-tc">
+          <div id="waveBadge" class="wave-badge">WAVE 1</div>
+          <div id="enemyCount" class="enemy-count">HOSTILES: 0</div>
+          <div id="phaseTimerWrap" class="phase-timer-wrap hidden">
+            <div class="phase-timer-label">PHASE KILL &times;2</div>
+            <div class="phase-timer-track"><div id="phaseTimerBar" class="phase-timer-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="hud-tr">
+          <div class="minimap-frame">
+            <canvas id="minimapCanvas" width="132" height="132" aria-label="Tactical Arena Mini-Map"></canvas>
+            <div class="minimap-legend">
+              <span class="leg leg-enemy">E</span>
+              <span class="leg leg-beacon">B</span>
+              <span class="leg leg-barrel">X</span>
+              <span class="leg leg-pit">!</span>
+            </div>
+          </div>
+          <div class="hud-actions">
+            <button id="btnTutorialHud" class="icon-btn" title="Play Tutorial">?</button>
+            <button id="btnMute" class="icon-btn" title="Mute Audio (M)">SND</button>
+            <button id="btnPause" class="icon-btn" title="Pause (Esc / P)">II</button>
+          </div>
+        </div>
+
+        <div id="calloutFeed" class="callout-feed" aria-live="polite"></div>
+
+        <div id="tutorialBanner" class="tutorial-banner hidden">
+          <div class="tut-head">
+            <span id="tutStepBadge" class="tut-step">PHASE LAB 1/3</span>
+            <button id="btnSkipTut" class="tut-skip">SKIP</button>
+          </div>
+          <div id="tutText" class="tut-text"></div>
+        </div>
+
+        <div class="hud-bl">
+          <div class="score-block">
+            <span class="score-label">SCORE</span>
+            <span id="scoreText" class="score-val">0</span>
+          </div>
+          <div class="score-sub">
+            <span>OUTPLAYS <strong id="outplayText">0</strong></span>
+            <span>BEST <strong id="bestScoreHud">0</strong></span>
+          </div>
+        </div>
+
+        <div class="hud-br">
+          <div id="swapReadyBox" class="swap-box ready">
+            <div class="swap-key">RMB / E / Q</div>
+            <div class="swap-status" id="swapStatus">SWAP READY</div>
+            <div class="swap-track"><div id="swapBar" class="swap-fill"></div></div>
+          </div>
+          <div id="controlsHint" class="controls-hint">
+            <span>WASD Move</span><span>Drag / &larr;&rarr; Look</span><span>LMB/F Pulse</span><span>Shift Dash</span>
+          </div>
+        </div>
+
+        <div id="waveBanner" class="wave-banner hidden">PHASE ONLINE — WAVE 1</div>
+      </div>
+
+      <div id="titleOverlay" class="overlay">
+        <div class="title-card">
+          <div class="eyebrow">POSITION-SWAP ARENA SHOOTER</div>
+          <h1 class="logo"><span class="logo-swap">SWAP</span><span class="logo-shot">SHOT</span></h1>
+          <p class="tagline">Shoot. Swap positions. Hijack rockets. Chain barrel outplays.</p>
+          <div class="title-actions">
+            <button id="btnPlay" class="btn-primary">PLAY</button>
+            <button id="btnTutorial" class="btn-secondary">? TUTORIAL</button>
+          </div>
+          <div class="records-row">
+            <div class="rec-cell"><span class="rec-k">BEST SCORE</span><span id="bestScoreTitle" class="rec-v">0</span></div>
+            <div class="rec-cell"><span class="rec-k">BEST WAVE</span><span id="bestWaveTitle" class="rec-v">0</span></div>
+            <div class="rec-cell"><span class="rec-k">OUTPLAYS</span><span id="bestOutplayTitle" class="rec-v">0</span></div>
+          </div>
+          <div class="key-grid">
+            <span><kbd>WASD</kbd> Move</span>
+            <span><kbd>Shift</kbd> Dash Burst</span>
+            <span><kbd>LMB</kbd> / <kbd>F</kbd> Pulse</span>
+            <span><kbd>RMB</kbd> / <kbd>E</kbd> / <kbd>Q</kbd> Swap</span>
+            <span><kbd>Drag</kbd> / <kbd>&larr;&rarr;</kbd> Aim</span>
+            <span><kbd>R</kbd> Reload</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="pauseOverlay" class="overlay hidden">
+        <div class="modal-card">
+          <h2>PAUSED</h2>
+          <p class="modal-sub">Click canvas to recapture aim, or drag / use arrow keys.</p>
+          <div class="modal-actions">
+            <button id="btnResume" class="btn-primary">RESUME</button>
+            <button id="btnRestartPause" class="btn-secondary">RESTART</button>
+            <button id="btnTutorialPause" class="btn-secondary">? TUTORIAL</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="gameOverOverlay" class="overlay hidden">
+        <div class="modal-card gameover-card">
+          <div class="eyebrow danger">SIGNAL LOST</div>
+          <h2>ARENA OFFLINE</h2>
+          <div class="records-row">
+            <div class="rec-cell"><span class="rec-k">SCORE</span><span id="finalScore" class="rec-v">0</span></div>
+            <div class="rec-cell"><span class="rec-k">WAVE</span><span id="finalWave" class="rec-v">1</span></div>
+            <div class="rec-cell"><span class="rec-k">OUTPLAYS</span><span id="finalOutplays" class="rec-v">0</span></div>
+          </div>
+          <div class="best-line">
+            BEST SCORE <strong id="bestScoreEnd">0</strong> &middot;
+            BEST WAVE <strong id="bestWaveEnd">0</strong> &middot;
+            BEST OUTPLAYS <strong id="bestOutplayEnd">0</strong>
+          </div>
+          <div id="newRecordBadge" class="new-record hidden">NEW RECORD</div>
+          <div class="modal-actions">
+            <button id="btnRetry" class="btn-primary">DEPLOY AGAIN (R)</button>
+            <button id="btnTutorialEnd" class="btn-secondary">? TUTORIAL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
