@@ -127,6 +127,15 @@
       removeBtn: '移除',
       heroFeaturedBadge: '精选推荐',
       playFeatured: '立即开玩',
+      loadingGame: '正在加载游戏…',
+      favoriteBtn: '收藏',
+      favoritedBtn: '已收藏',
+      inputPc: '⌨ PC',
+      inputTouch: '👆 触控',
+      inputPcLong: '⌨ 键鼠操作',
+      inputTouchLong: '👆 键鼠 / 触控可用',
+      playedHerePrefix: '本机游玩',
+      playedHereSuffix: '次',
       serverRequiredNote: '该游戏为 Godot Web 导出，浏览器会拦截直接从 file:// 加载。请双击文件夹中的 Start PLAYGRID.command（或运行 python3 -m http.server 8080）打开 http://localhost:8080 游玩。'
     },
     en: {
@@ -220,6 +229,15 @@
       removeBtn: 'Remove',
       heroFeaturedBadge: 'FEATURED PICK',
       playFeatured: 'Play Now',
+      loadingGame: 'Loading game…',
+      favoriteBtn: 'Save',
+      favoritedBtn: 'Saved',
+      inputPc: '⌨ PC',
+      inputTouch: '👆 Touch',
+      inputPcLong: '⌨ Keyboard & Mouse',
+      inputTouchLong: '👆 Mouse & Touch Ready',
+      playedHerePrefix: 'Played',
+      playedHereSuffix: '× here',
       serverRequiredNote: 'This Godot Web export cannot load over file:// due to browser security. Double-click Start PLAYGRID.command (or run python3 -m http.server 8080) and open http://localhost:8080 to play.'
     }
   };
@@ -332,6 +350,9 @@
       url: g.url,
       size: g.size || '1x1',
       featured: !!g.featured,
+      input: g.input || 'pc',
+      highlight: g.highlight || '',
+      highlightZh: g.highlightZh || g.highlight || '',
       author: g.author || 'Creator',
       desc: g.desc || '',
       descZh: g.descZh || g.desc || '',
@@ -498,6 +519,10 @@
       this.pendingDropFile = null;
       this.pendingDropHtml = null;
       this.toastTimer = null;
+      this.heroIndex = 0;
+      this.heroTimer = null;
+      this.heroPaused = false;
+      this.loaderTimer = null;
 
       this._cacheEls();
       this._populateSelects();
@@ -528,6 +553,7 @@
       this.elPlayerLayout = document.getElementById('player-layout');
       this.elStageBox = document.getElementById('stage-box');
       this.elIframe = document.getElementById('game-iframe');
+      this.elStageLoader = document.getElementById('stage-loader');
       this.elPreviewStage = document.getElementById('preview-stage');
       this.elPlayCurtain = document.getElementById('play-curtain');
       this.elCurtainBg = document.getElementById('curtain-bg');
@@ -540,10 +566,9 @@
       this.elDockTitle = document.getElementById('dock-title');
       this.elDockAuthor = document.getElementById('dock-author');
       this.elDockPlays = document.getElementById('dock-plays');
-      this.elDockLikes = document.getElementById('dock-likes');
-      this.elBtnLike = document.getElementById('btn-like');
       this.elBtnFav = document.getElementById('btn-fav');
       this.elFavHeart = document.getElementById('fav-heart');
+      this.elFavLabel = document.getElementById('fav-label');
       this.elInfoDesc = document.getElementById('info-desc');
       this.elInfoTags = document.getElementById('info-tags');
       this.elInfoControls = document.getElementById('info-controls');
@@ -577,6 +602,43 @@
 
     getGameDesc(g) {
       return this.state.lang === 'zh' ? (g.descZh || g.desc || '') : (g.desc || g.descZh || '');
+    }
+
+    getGameHighlight(g) {
+      if (this.state.lang === 'zh' && g.highlightZh) return g.highlightZh;
+      if (g.highlight) return g.highlight;
+      const tags = (g.tags || []).filter((tg) => tg && tg.toLowerCase() !== 'tutorial').slice(0, 2);
+      return tags.length ? tags.join(' · ') : (g.author || 'PLAYGRID');
+    }
+
+    getInputBadge(g, longForm) {
+      const isTouch = g.input === 'touch';
+      if (longForm) return this.t(isTouch ? 'inputTouchLong' : 'inputPcLong');
+      return this.t(isTouch ? 'inputTouch' : 'inputPc');
+    }
+
+    isNewGame(g) {
+      return String(g.addedAt || '') >= '2026-12-23';
+    }
+
+    renderCoverArt(g, altText) {
+      const cat = this.getCatMeta(g.category);
+      const fallbackSvg = generateCoverSVG(g.theme || cat.theme, g.pattern || 'orbits', g.id);
+      if (g.cover) {
+        return `<img src="${escapeHtml(g.cover)}" alt="${escapeHtml(altText || '')}" loading="lazy" decoding="async" /><div class="cover-fallback hidden">${fallbackSvg}</div>`;
+      }
+      return fallbackSvg;
+    }
+
+    _wireImageFallbacks(root) {
+      if (!root) return;
+      root.querySelectorAll('img').forEach((img) => {
+        img.addEventListener('error', () => {
+          img.style.display = 'none';
+          const fb = img.nextElementSibling;
+          if (fb && fb.classList.contains('cover-fallback')) fb.classList.remove('hidden');
+        }, { once: true });
+      });
     }
 
     getAllGames() {
@@ -728,16 +790,22 @@
       document.getElementById('btn-fullscreen').addEventListener('click', () => this._requestFullscreen());
       document.getElementById('btn-preview-fs').addEventListener('click', () => this._requestFullscreen());
 
-      this.elBtnLike.addEventListener('click', () => {
-        if (!this.activeGameId) return;
-        this.state.likes[this.activeGameId] = !this.state.likes[this.activeGameId];
-        this.saveState();
-        this._updatePlayerMetaBar();
-      });
       this.elBtnFav.addEventListener('click', () => {
         if (!this.activeGameId) return;
         this._toggleFavorite(this.activeGameId);
         this._updatePlayerMetaBar();
+      });
+
+      this.elIframe.addEventListener('load', () => {
+        const src = this.elIframe.getAttribute('src') || '';
+        if (!src || src === 'about:blank') return;
+        this._hideStageLoader();
+        setTimeout(() => {
+          try {
+            this.elIframe.focus();
+            if (this.elIframe.contentWindow) this.elIframe.contentWindow.focus();
+          } catch (_) {}
+        }, 60);
       });
 
       // Studio tabs
@@ -821,9 +889,17 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
+    _stopHeroTimer() {
+      if (this.heroTimer) {
+        clearInterval(this.heroTimer);
+        this.heroTimer = null;
+      }
+    }
+
     _renderAll() {
       this._renderSidebar();
       if (this.route === 'play' || this.route === 'preview') {
+        this._stopHeroTimer();
         this.elViewDiscover.classList.add('hidden');
         this.elViewPlayer.classList.remove('hidden');
         if (this.route === 'play') this._renderPlayer();
@@ -898,6 +974,7 @@
         this.elHero.classList.remove('hidden');
         this._renderHero(allGames);
       } else {
+        this._stopHeroTimer();
         this.elHero.classList.add('hidden');
       }
 
@@ -985,12 +1062,15 @@
     }
 
     _renderHero(allGames) {
+      this._stopHeroTimer();
       if (allGames.length === 0) {
         const bgSvg = generateCoverSVG('lime', 'orbits', 'playgrid-hero');
         this.elHero.innerHTML = `
           <div class="hero-card">
             <div>
-              <div class="hero-eyebrow"><span class="pulse-dot"></span>${escapeHtml(this.t('heroReadyBadge'))}</div>
+              <div class="hero-top-row">
+                <div class="hero-eyebrow"><span class="pulse-dot"></span>${escapeHtml(this.t('heroReadyBadge'))}</div>
+              </div>
               <h1 class="hero-title">${escapeHtml(this.t('heroEmptyTitle'))}</h1>
               <p class="hero-desc">${escapeHtml(this.t('heroEmptyDesc'))}</p>
               <div class="hero-actions">
@@ -1021,33 +1101,78 @@
           location.hash = '#/preview/slot-01';
         });
       } else {
-        const feat = allGames.find((g) => g.featured) || allGames[0];
-        const cat = this.getCatMeta(feat.category);
-        const art = feat.cover
-          ? `<img src="${escapeHtml(feat.cover)}" alt="" />`
-          : generateCoverSVG(feat.theme || cat.theme, feat.pattern || 'orbits', feat.id);
+        const featured = allGames.filter((g) => g.featured);
+        const slides = featured.length ? featured : allGames.slice(0, 5);
+        if (this.heroIndex >= slides.length) this.heroIndex = 0;
+        const feat = slides[this.heroIndex];
+        const art = this.renderCoverArt(feat, this.getGameTitle(feat));
+        const tags = (feat.tags || []).slice(0, 4);
+        const navHtml = slides.length > 1
+          ? `<div class="hero-carousel-nav">
+              <button class="hero-nav-btn" id="hero-prev" aria-label="Previous">‹</button>
+              <div class="hero-dots">
+                ${slides.map((s, idx) => `<button class="hero-dot ${idx === this.heroIndex ? 'active' : ''}" data-hero-dot="${idx}" aria-label="${escapeHtml(this.getGameTitle(s))}"></button>`).join('')}
+              </div>
+              <button class="hero-nav-btn" id="hero-next" aria-label="Next">›</button>
+            </div>`
+          : '';
 
         this.elHero.innerHTML = `
-          <div class="hero-card">
+          <div class="hero-card" id="hero-card-wrap">
             <div>
-              <div class="hero-eyebrow"><span class="pulse-dot"></span>${escapeHtml(this.t('heroFeaturedBadge'))} · ${escapeHtml(this.getCatLabel(feat.category))}</div>
+              <div class="hero-top-row">
+                <div class="hero-eyebrow"><span class="pulse-dot"></span>${escapeHtml(this.t('heroFeaturedBadge'))} · ${escapeHtml(this.getCatLabel(feat.category))}</div>
+                <span class="hero-input-pill">${escapeHtml(this.getInputBadge(feat, true))}</span>
+              </div>
               <h1 class="hero-title">${escapeHtml(this.getGameTitle(feat))}</h1>
               <p class="hero-desc">${escapeHtml(this.getGameDesc(feat) || 'Ready to play directly in your browser with zero installs.')}</p>
+              ${tags.length ? `<div class="hero-tags">${tags.map((tg) => `<span class="hero-tag">#${escapeHtml(tg)}</span>`).join('')}</div>` : ''}
               <div class="hero-actions">
                 <button class="action-pill primary" id="hero-btn-play">▶ ${escapeHtml(this.t('playFeatured'))}</button>
-                <button class="action-pill ghost" id="hero-btn-add2">＋ ${escapeHtml(this.t('addGame'))}</button>
+                ${navHtml}
               </div>
             </div>
             <div class="hero-visual" style="cursor:pointer" id="hero-visual-play">
               <div class="hero-visual-bg">${art}</div>
+              <div class="hero-visual-scrim"></div>
+              <div class="hero-play-pill">▶ ${escapeHtml(this.t('playFeatured'))}</div>
             </div>
           </div>`;
+
+        this._wireImageFallbacks(this.elHero);
+
         const go = () => {
           location.hash = '#/play/' + encodeURIComponent(feat.id);
         };
         document.getElementById('hero-btn-play').addEventListener('click', go);
         document.getElementById('hero-visual-play').addEventListener('click', go);
-        document.getElementById('hero-btn-add2').addEventListener('click', () => this._openStudio('drop'));
+
+        if (slides.length > 1) {
+          const wrap = document.getElementById('hero-card-wrap');
+          wrap.addEventListener('mouseenter', () => { this.heroPaused = true; });
+          wrap.addEventListener('mouseleave', () => { this.heroPaused = false; });
+
+          document.getElementById('hero-prev').addEventListener('click', () => {
+            this.heroIndex = (this.heroIndex - 1 + slides.length) % slides.length;
+            this._renderHero(allGames);
+          });
+          document.getElementById('hero-next').addEventListener('click', () => {
+            this.heroIndex = (this.heroIndex + 1) % slides.length;
+            this._renderHero(allGames);
+          });
+          this.elHero.querySelectorAll('[data-hero-dot]').forEach((dot) => {
+            dot.addEventListener('click', () => {
+              this.heroIndex = Number(dot.dataset.heroDot) || 0;
+              this._renderHero(allGames);
+            });
+          });
+
+          this.heroTimer = setInterval(() => {
+            if (this.heroPaused || this.route !== 'home' || this.searchQuery) return;
+            this.heroIndex = (this.heroIndex + 1) % slides.length;
+            this._renderHero(this.getAllGames());
+          }, 6500);
+        }
       }
     }
 
@@ -1093,9 +1218,10 @@
       const sizeClass = g.size === '2x2' ? 'tile-2x2' : g.size === '2x1' ? 'tile-2x1' : 'tile-1x1';
       const isFav = !!this.state.favorites[g.id];
       const plays = this.state.plays[g.id] || 0;
-      const art = g.cover
-        ? `<img src="${escapeHtml(g.cover)}" alt="${escapeHtml(this.getGameTitle(g))}" />`
-        : generateCoverSVG(g.theme || cat.theme, g.pattern || 'orbits', g.id);
+      const art = this.renderCoverArt(g, this.getGameTitle(g));
+      const highlight = this.getGameHighlight(g);
+      const subText = plays > 0 ? `${highlight} · ${plays} ${this.t('playsSuffix')}` : highlight;
+      const newBadge = this.isNewGame(g) ? `<span class="tile-badge-new">NEW</span>` : '';
 
       return `
         <article class="game-tile ${sizeClass}" style="--tile-accent:${cat.color}" data-game-id="${escapeHtml(g.id)}">
@@ -1103,13 +1229,19 @@
           <div class="tile-sheen"></div>
           <div class="tile-scrim"></div>
           <div class="tile-top-bar">
-            <span class="tile-pill">${escapeHtml(this.getCatLabel(g.category))}</span>
-            <button class="tile-fav-btn ${isFav ? 'active' : ''}" data-fav-id="${escapeHtml(g.id)}" aria-label="Favorite">${isFav ? '♥' : '♡'}</button>
+            <div class="tile-pill-group">
+              <span class="tile-pill">${escapeHtml(this.getCatLabel(g.category))}</span>
+              ${newBadge}
+            </div>
+            <div class="tile-top-right">
+              <span class="tile-input-badge">${escapeHtml(this.getInputBadge(g, false))}</span>
+              <button class="tile-fav-btn ${isFav ? 'active' : ''}" data-fav-id="${escapeHtml(g.id)}" aria-label="Favorite">${isFav ? '♥' : '♡'}</button>
+            </div>
           </div>
           <div class="tile-body">
             <div>
               <div class="tile-title">${escapeHtml(this.getGameTitle(g))}</div>
-              <div class="tile-sub">${escapeHtml(g.author || 'Indie')} · ${plays} ${escapeHtml(this.t('playsSuffix'))}</div>
+              <div class="tile-sub">${escapeHtml(subText)}</div>
             </div>
             <div class="tile-play-badge">▶</div>
           </div>
@@ -1117,6 +1249,7 @@
     }
 
     _bindGameCardEvents(container) {
+      this._wireImageFallbacks(container);
       container.querySelectorAll('.game-tile[data-game-id]').forEach((card) => {
         card.addEventListener('click', (e) => {
           const favBtn = e.target.closest('[data-fav-id]');
@@ -1162,6 +1295,7 @@
     // THEATER GAME PLAYER VIEW
     // =========================================================================
     _teardownIframe() {
+      this._hideStageLoader();
       this.elIframe.src = 'about:blank';
       if (this.activeBlobUrl) {
         URL.revokeObjectURL(this.activeBlobUrl);
@@ -1169,10 +1303,23 @@
       }
     }
 
+    _showStageLoader() {
+      if (!this.elStageLoader) return;
+      clearTimeout(this.loaderTimer);
+      this.elStageLoader.classList.remove('hidden');
+      this.loaderTimer = setTimeout(() => this._hideStageLoader(), 1800);
+    }
+
+    _hideStageLoader() {
+      clearTimeout(this.loaderTimer);
+      if (this.elStageLoader) this.elStageLoader.classList.add('hidden');
+    }
+
     _renderPlayerPreview() {
       const slot = BLUEPRINT_SLOTS.find((s) => s.id === this.previewSlotId) || BLUEPRINT_SLOTS[0];
       const title = this.state.lang === 'zh' ? slot.zh : slot.en;
       this.elIframe.classList.add('hidden');
+      this._hideStageLoader();
       this.elPlayCurtain.classList.add('hidden');
       this.elPreviewStage.classList.remove('hidden');
 
@@ -1181,11 +1328,10 @@
       this.elDockAvatar.innerHTML = generateCoverSVG(slot.theme, slot.pattern, slot.id);
       this.elDockTitle.textContent = title;
       this.elDockAuthor.textContent = 'PLAYGRID';
-      this.elDockPlays.textContent = `0 ${this.t('playsSuffix')}`;
-      this.elDockLikes.textContent = '0';
-      this.elBtnLike.classList.remove('active');
+      this.elDockPlays.textContent = this.getCatLabel(slot.category);
       this.elBtnFav.classList.remove('active');
       this.elFavHeart.textContent = '♡';
+      if (this.elFavLabel) this.elFavLabel.textContent = this.t('favoriteBtn');
 
       this.elInfoDesc.textContent = this.t('previewDesc');
       this.elInfoTags.innerHTML = ['HTML5', 'Canvas', 'WebGL', 'FullScreen']
@@ -1225,26 +1371,24 @@
 
       this.elPreviewStage.classList.add('hidden');
       this.elIframe.classList.remove('hidden');
-      this.elPlayCurtain.classList.remove('hidden');
 
-      const cat = this.getCatMeta(game.category);
-      const art = game.cover
-        ? `<img src="${escapeHtml(game.cover)}" alt="" />`
-        : generateCoverSVG(game.theme || cat.theme, game.pattern || 'orbits', game.id);
+      const art = this.renderCoverArt(game, this.getGameTitle(game));
+      const needsServerWarning = !!game.requiresServer && location.protocol === 'file:';
 
       this.elCurtainBg.innerHTML = art;
+      this._wireImageFallbacks(this.elCurtainBg);
       this.elCurtainTitle.textContent = this.getGameTitle(game);
       if (this.elCurtainServerNote) {
-        const showNote = !!game.requiresServer && location.protocol === 'file:';
-        this.elCurtainServerNote.textContent = showNote ? this.t('serverRequiredNote') : '';
-        this.elCurtainServerNote.classList.toggle('hidden', !showNote);
+        this.elCurtainServerNote.textContent = needsServerWarning ? this.t('serverRequiredNote') : '';
+        this.elCurtainServerNote.classList.toggle('hidden', !needsServerWarning);
       }
 
       this.elCrumbCat.textContent = this.getCatLabel(game.category);
       this.elCrumbTitle.textContent = this.getGameTitle(game);
       this.elDockAvatar.innerHTML = art;
+      this._wireImageFallbacks(this.elDockAvatar);
       this.elDockTitle.textContent = this.getGameTitle(game);
-      this.elDockAuthor.textContent = game.author || 'Indie';
+      this.elDockAuthor.textContent = `${this.getCatLabel(game.category)} · ${this.getInputBadge(game, true)}`;
 
       this._updatePlayerMetaBar();
 
@@ -1256,7 +1400,7 @@
         .map((c) => `<span class="ctrl-pill">${escapeHtml(c)}</span>`)
         .join('');
 
-      // Related rail
+      // Related rail (prefer same-category or featured variety)
       const others = games.filter((g) => g.id !== game.id).slice(0, 5);
       if (others.length) {
         this.elRelatedGrid.innerHTML = others.map((g) => this._renderGameCard(g)).join('');
@@ -1268,19 +1412,31 @@
           card.addEventListener('click', () => this._openStudio('drop', card.dataset.cat, card.dataset.size));
         });
       }
+
+      // Direct-launch immediately unless local file:// needs server warning
+      if (needsServerWarning) {
+        this.elPlayCurtain.classList.remove('hidden');
+      } else {
+        this._launchActiveIframe();
+      }
     }
 
     _updatePlayerMetaBar() {
       const id = this.activeGameId;
       if (!id) return;
+      const game = this.getAllGames().find((g) => g.id === id);
       const plays = this.state.plays[id] || 1;
-      const liked = !!this.state.likes[id];
       const fav = !!this.state.favorites[id];
-      this.elDockPlays.textContent = `${plays} ${this.t('playsSuffix')}`;
-      this.elDockLikes.textContent = liked ? '1' : '0';
-      this.elBtnLike.classList.toggle('active', liked);
+      if (plays >= 2) {
+        this.elDockPlays.textContent = this.state.lang === 'zh'
+          ? `${this.t('playedHerePrefix')} ${plays} ${this.t('playedHereSuffix')}`
+          : `${this.t('playedHerePrefix')} ${plays}${this.t('playedHereSuffix')}`;
+      } else {
+        this.elDockPlays.textContent = game ? this.getGameHighlight(game) : '';
+      }
       this.elBtnFav.classList.toggle('active', fav);
       this.elFavHeart.textContent = fav ? '♥' : '♡';
+      if (this.elFavLabel) this.elFavLabel.textContent = this.t(fav ? 'favoritedBtn' : 'favoriteBtn');
     }
 
     async _launchActiveIframe() {
@@ -1288,6 +1444,7 @@
       if (!game) return;
       this.elPlayCurtain.classList.add('hidden');
       this._teardownIframe();
+      this._showStageLoader();
 
       if (game._source === 'localHtml') {
         const html = await BlobStore.get(game.id);
@@ -1295,17 +1452,12 @@
           const blob = new Blob([html], { type: 'text/html' });
           this.activeBlobUrl = URL.createObjectURL(blob);
           this.elIframe.src = this.activeBlobUrl;
+        } else {
+          this._hideStageLoader();
         }
       } else {
         this.elIframe.src = game.url;
       }
-
-      setTimeout(() => {
-        try {
-          this.elIframe.focus();
-          if (this.elIframe.contentWindow) this.elIframe.contentWindow.focus();
-        } catch (_) {}
-      }, 160);
     }
 
     _reloadActiveGame() {
