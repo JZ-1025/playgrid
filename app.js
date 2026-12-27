@@ -55,6 +55,25 @@
       randomTip: '随机打开一款游戏',
       bgModeTip: '切换动态背景氛围',
       toastBgMode: '背景氛围已切换：',
+      sfxTip: '切换主机交互音效',
+      toastSfxOn: '已开启主机交互微音效 🔊',
+      toastSfxOff: '已关闭界面微音效 🔇',
+      profileTip: '玩家档案与成就徽章',
+      profileTitle: '玩家档案与成就',
+      shelfActionEye: 'SIGNATURE ACTION',
+      shelfActionTitle: '招牌动作 · FPS 专区',
+      shelfCreativeEye: 'MIND-BENDING MECHANICS',
+      shelfCreativeTitle: '脑洞机制 · 创意必玩',
+      shelfTouchEye: 'TOUCH & MOUSE READY',
+      shelfTouchTitle: '鼠标 / 触控轻松玩',
+      shelfMore: '查看全部 →',
+      statExplored: '已探索游戏',
+      statSessions: '累计游玩',
+      statSaved: '收藏精选',
+      statRecords: '跨游戏战绩',
+      savesHeading: '跨游戏本地战绩（实时读取存档）',
+      savesEmpty: '开始游玩任意游戏，你的星级、最高波次和通关记录会自动汇聚在这里！',
+      achHeading: 'PLAYGRID 成就徽章',
       blueprintToggle: '预览占位展位',
       sortFeatured: '推荐排序',
       sortNewest: '最新上架',
@@ -159,6 +178,25 @@
       randomTip: 'Open a random game',
       bgModeTip: 'Switch Dynamic Backdrop',
       toastBgMode: 'Backdrop: ',
+      sfxTip: 'Toggle Console UI Sound',
+      toastSfxOn: 'Console UI sound ON 🔊',
+      toastSfxOff: 'Console UI sound muted 🔇',
+      profileTip: 'Player Passport & Achievements',
+      profileTitle: 'Player Passport & Achievements',
+      shelfActionEye: 'SIGNATURE ACTION',
+      shelfActionTitle: 'Signature Action & FPS',
+      shelfCreativeEye: 'MIND-BENDING MECHANICS',
+      shelfCreativeTitle: 'Mind-Bending Mechanics',
+      shelfTouchEye: 'TOUCH & MOUSE READY',
+      shelfTouchTitle: 'Mouse & Touch Ready',
+      shelfMore: 'Browse All →',
+      statExplored: 'Games Explored',
+      statSessions: 'Total Sessions',
+      statSaved: 'Saved Favorites',
+      statRecords: 'Cross-Game Records',
+      savesHeading: 'Cross-Game Save Highlights (Live from localStorage)',
+      savesEmpty: 'Launch any game to earn stars, waves, and puzzle clears — they aggregate here automatically!',
+      achHeading: 'PLAYGRID Achievements',
       blueprintToggle: 'Preview Empty Slots',
       sortFeatured: 'Featured',
       sortNewest: 'Newest',
@@ -948,6 +986,103 @@
   }
 
   // =========================================================================
+  // SUBTLE CONSOLE UI SOUND ENGINE (PS5 / Switch inspired Web Audio API)
+  // =========================================================================
+  class ConsoleSFX {
+    constructor(enabled) {
+      this.enabled = enabled !== false;
+      this.ctx = null;
+      this.lastHover = 0;
+    }
+
+    _ensure() {
+      if (!this.enabled) return null;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!this.ctx) {
+        try { this.ctx = new AC(); } catch (_) { return null; }
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+
+    hover() {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      const nowMs = Date.now();
+      if (nowMs - this.lastHover < 60) return;
+      this.lastHover = nowMs;
+      const ctx = this.ctx;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, t);
+      osc.frequency.exponentialRampToValueAtTime(380, t + 0.022);
+      gain.gain.setValueAtTime(0.016, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.024);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.026);
+    }
+
+    click() {
+      const ctx = this._ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(640, t);
+      osc.frequency.exponentialRampToValueAtTime(290, t + 0.036);
+      gain.gain.setValueAtTime(0.032, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.042);
+    }
+
+    launch() {
+      const ctx = this._ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      [440, 659.25].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t + idx * 0.045);
+        gain.gain.setValueAtTime(0.0001, t + idx * 0.045);
+        gain.gain.linearRampToValueAtTime(0.036, t + idx * 0.045 + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + idx * 0.045 + 0.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t + idx * 0.045);
+        osc.stop(t + idx * 0.045 + 0.22);
+      });
+    }
+
+    fav(isOn) {
+      const ctx = this._ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(isOn ? 587.3 : 523.2, t);
+      osc.frequency.exponentialRampToValueAtTime(isOn ? 880 : 392, t + 0.09);
+      gain.gain.setValueAtTime(0.032, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.12);
+    }
+  }
+
+  // =========================================================================
   // MAIN PORTAL APPLICATION
   // =========================================================================
   class PlayGridApp {
@@ -958,6 +1093,8 @@
         collapsed: !!savedState.collapsed,
         showBlueprint: savedState.showBlueprint !== undefined ? !!savedState.showBlueprint : true,
         bgMode: savedState.bgMode || 'arcade',
+        bgModesSeen: savedState.bgModesSeen || { [savedState.bgMode || 'arcade']: true },
+        sfx: savedState.sfx !== undefined ? !!savedState.sfx : true,
         favorites: savedState.favorites || {},
         likes: savedState.likes || {},
         plays: savedState.plays || {},
@@ -985,6 +1122,7 @@
       this.loaderTimer = null;
 
       this._cacheEls();
+      this.sfx = new ConsoleSFX(this.state.sfx);
       this.backdrop = new ArcadeBackdrop(document.getElementById('bg-canvas'));
       this.backdrop.setMode(this.state.bgMode);
       this._populateSelects();
@@ -992,6 +1130,8 @@
       this._applySidebarState();
       this._applyI18n();
       this._updateBgModeBtn();
+      this._updateSfxBtn();
+      this._updateProfilePill();
       this._handleHashChange();
     }
 
@@ -1000,6 +1140,7 @@
       this.elCatNav = document.getElementById('category-nav');
       this.elChipStrip = document.getElementById('chip-strip');
       this.elHero = document.getElementById('hero-slot');
+      this.elShelves = document.getElementById('curated-shelves');
       this.elGrid = document.getElementById('game-grid');
       this.elEmpty = document.getElementById('empty-state');
       this.elSectionTitle = document.getElementById('section-title');
@@ -1014,6 +1155,7 @@
       this.elViewDiscover = document.getElementById('view-discover');
       this.elViewPlayer = document.getElementById('view-player');
       this.elPlayerLayout = document.getElementById('player-layout');
+      this.elStageAmbient = document.getElementById('stage-ambient-glow');
       this.elStageBox = document.getElementById('stage-box');
       this.elIframe = document.getElementById('game-iframe');
       this.elStageLoader = document.getElementById('stage-loader');
@@ -1038,6 +1180,9 @@
       this.elRelatedGrid = document.getElementById('related-grid');
 
       this.elStudioModal = document.getElementById('studio-modal');
+      this.elProfileModal = document.getElementById('profile-modal');
+      this.elProfileBody = document.getElementById('profile-body');
+      this.elProfilePillText = document.getElementById('profile-pill-text');
       this.elDropzone = document.getElementById('dropzone');
       this.elFileInput = document.getElementById('file-html-input');
       this.elDropFilePill = document.getElementById('drop-file-pill');
@@ -1061,6 +1206,19 @@
 
     getGameTitle(g) {
       return this.state.lang === 'zh' ? (g.titleZh || g.title) : (g.title || g.titleZh);
+    }
+
+    splitGameTitle(g) {
+      const main = g.title || g.titleZh || '';
+      if (this.state.lang !== 'zh') {
+        return { main, sub: '' };
+      }
+      const rawZh = g.titleZh || '';
+      const parts = rawZh.split(/\s*·\s*/);
+      if (parts.length >= 2) {
+        return { main: parts[0], sub: parts.slice(1).join(' · ') };
+      }
+      return { main, sub: rawZh !== main ? rawZh : '' };
     }
 
     getGameDesc(g) {
@@ -1128,7 +1286,8 @@
     }
 
     _applySidebarState() {
-      this.elShell.classList.toggle('collapsed', this.state.collapsed);
+      const immersiveCollapse = this.route === 'play' || this.route === 'preview';
+      this.elShell.classList.toggle('collapsed', immersiveCollapse || this.state.collapsed);
     }
 
     _applyI18n() {
@@ -1165,6 +1324,9 @@
         } else if (e.key === 'Escape') {
           if (!this.elStudioModal.classList.contains('hidden')) {
             this._closeStudio();
+          }
+          if (this.elProfileModal && !this.elProfileModal.classList.contains('hidden')) {
+            this._closeProfile();
           }
           this.elShell.classList.remove('mobile-open');
         }
@@ -1212,28 +1374,59 @@
 
       // Topbar actions
       document.getElementById('btn-lang').addEventListener('click', () => {
+        this.sfx.click();
         this.state.lang = this.state.lang === 'zh' ? 'en' : 'zh';
         this.saveState();
         this._applyI18n();
         this._updateBgModeBtn();
+        this._updateProfilePill();
         this._renderAll();
       });
 
       const btnBgMode = document.getElementById('btn-bg-mode');
       if (btnBgMode) {
         btnBgMode.addEventListener('click', () => {
+          this.sfx.click();
           const idx = BG_MODES.findIndex((m) => m.id === this.state.bgMode);
           const next = BG_MODES[(idx + 1) % BG_MODES.length];
           this.state.bgMode = next.id;
+          this.state.bgModesSeen = this.state.bgModesSeen || {};
+          this.state.bgModesSeen[next.id] = true;
           this.saveState();
           this.backdrop.setMode(next.id);
           this._updateBgModeBtn();
+          this._updateProfilePill();
           const label = this.state.lang === 'zh' ? next.zh : next.en;
           this.showToast(`${this.t('toastBgMode')}${next.ico} ${label}`);
         });
       }
 
+      const btnSfx = document.getElementById('btn-sfx');
+      if (btnSfx) {
+        btnSfx.addEventListener('click', () => {
+          this.state.sfx = !this.state.sfx;
+          this.sfx.enabled = this.state.sfx;
+          this.saveState();
+          this._updateSfxBtn();
+          if (this.state.sfx) this.sfx.click();
+          this.showToast(this.t(this.state.sfx ? 'toastSfxOn' : 'toastSfxOff'));
+        });
+      }
+
+      const btnProfile = document.getElementById('btn-profile');
+      if (btnProfile) {
+        btnProfile.addEventListener('click', () => {
+          this.sfx.click();
+          this._openProfile();
+        });
+      }
+      const btnCloseProfile = document.getElementById('btn-close-profile');
+      if (btnCloseProfile) btnCloseProfile.addEventListener('click', () => this._closeProfile());
+      const profileBackdrop = document.getElementById('profile-backdrop');
+      if (profileBackdrop) profileBackdrop.addEventListener('click', () => this._closeProfile());
+
       document.getElementById('btn-random').addEventListener('click', () => {
+        this.sfx.launch();
         const games = this.getAllGames();
         if (!games.length) {
           this.showToast(this.t('toastNoGamesRandom'));
@@ -1375,6 +1568,13 @@
       if (lbl) lbl.textContent = this.state.lang === 'zh' ? meta.zh : meta.en;
     }
 
+    _updateSfxBtn() {
+      const btn = document.getElementById('btn-sfx');
+      const ico = document.getElementById('sfx-ico');
+      if (btn) btn.classList.toggle('muted', !this.state.sfx);
+      if (ico) ico.textContent = this.state.sfx ? '🔊' : '🔇';
+    }
+
     _syncBackdropTheme(gameOrTheme) {
       if (!this.backdrop) return;
       if (typeof gameOrTheme === 'string') {
@@ -1396,7 +1596,11 @@
 
     _renderAll() {
       this._renderSidebar();
-      if (this.route === 'play' || this.route === 'preview') {
+      this._applySidebarState();
+      this._updateProfilePill();
+      const inPlayer = this.route === 'play' || this.route === 'preview';
+      document.body.classList.toggle('player-immersion', inPlayer);
+      if (inPlayer) {
         this._stopHeroTimer();
         if (this.backdrop) this.backdrop.setPaused(true);
         this.elViewDiscover.classList.add('hidden');
@@ -1469,13 +1673,22 @@
       const allGames = this.getAllGames();
       this.elBlueprintWrap.classList.toggle('hidden', allGames.length > 0);
 
-      // Hero banner only on clean Home (without active search)
-      if (this.route === 'home' && !this.searchQuery) {
+      // Hero banner + Curated Shelves only on clean Home (without active search)
+      if (this.route === 'home' && !this.searchQuery && allGames.length > 0) {
         this.elHero.classList.remove('hidden');
         this._renderHero(allGames);
+        if (this.elShelves) {
+          this.elShelves.classList.remove('hidden');
+          this._renderCuratedShelves(allGames);
+        }
+      } else if (this.route === 'home' && !this.searchQuery) {
+        this.elHero.classList.remove('hidden');
+        this._renderHero(allGames);
+        if (this.elShelves) this.elShelves.classList.add('hidden');
       } else {
         this._stopHeroTimer();
         this.elHero.classList.add('hidden');
+        if (this.elShelves) this.elShelves.classList.add('hidden');
       }
 
       // Filter real games
@@ -1607,63 +1820,72 @@
         const feat = slides[this.heroIndex];
         this._syncBackdropTheme(feat);
         const art = this.renderCoverArt(feat, this.getGameTitle(feat));
+        const sp = this.splitGameTitle(feat);
         const tags = (feat.tags || []).slice(0, 4);
-        const navHtml = slides.length > 1
-          ? `<div class="hero-carousel-nav">
-              <button class="hero-nav-btn" id="hero-prev" aria-label="Previous">‹</button>
-              <div class="hero-dots">
-                ${slides.map((s, idx) => `<button class="hero-dot ${idx === this.heroIndex ? 'active' : ''}" data-hero-dot="${idx}" aria-label="${escapeHtml(this.getGameTitle(s))}"></button>`).join('')}
-              </div>
-              <button class="hero-nav-btn" id="hero-next" aria-label="Next">›</button>
+        const thumbRail = slides.length > 1
+          ? `<div class="hero-rail-thumbs">
+              ${slides.map((s, idx) => `<button class="hero-thumb-btn ${idx === this.heroIndex ? 'active' : ''}" data-hero-dot="${idx}" title="${escapeHtml(this.getGameTitle(s))}" aria-label="${escapeHtml(this.getGameTitle(s))}">
+                ${this.renderCoverArt(s, this.getGameTitle(s))}
+                <span class="hero-thumb-progress"></span>
+              </button>`).join('')}
             </div>`
           : '';
 
         this.elHero.innerHTML = `
-          <div class="hero-card" id="hero-card-wrap">
-            <div class="hero-ambient-art" aria-hidden="true">${art}</div>
-            <div>
-              <div class="hero-top-row">
-                <div class="hero-eyebrow"><span class="pulse-dot"></span>${escapeHtml(this.t('heroFeaturedBadge'))} · ${escapeHtml(this.getCatLabel(feat.category))}</div>
-                <span class="hero-input-pill">${escapeHtml(this.getInputBadge(feat, true))}</span>
+          <div class="hero-cinema ${this.heroPaused ? 'is-paused' : ''}" id="hero-card-wrap">
+            <div class="hero-cinema-media">${art}</div>
+            <div class="hero-cinema-scrim"></div>
+            <div class="hero-cinema-content">
+              <div class="hero-cinema-copy">
+                <div class="hero-top-row">
+                  <div class="hero-eyebrow"><span class="pulse-dot"></span>${escapeHtml(this.t('heroFeaturedBadge'))} · ${escapeHtml(this.getCatLabel(feat.category))}</div>
+                  <span class="hero-input-pill">${escapeHtml(this.getInputBadge(feat, true))}</span>
+                </div>
+                <h1 class="hero-title-main">${escapeHtml(sp.main)}</h1>
+                ${sp.sub ? `<div class="hero-title-sub">${escapeHtml(sp.sub)}</div>` : '<div style="height:10px"></div>'}
+                <p class="hero-desc">${escapeHtml(this.getGameDesc(feat) || 'Ready to play directly in your browser with zero installs.')}</p>
+                ${tags.length ? `<div class="hero-tags">${tags.map((tg) => `<span class="hero-tag">#${escapeHtml(tg)}</span>`).join('')}</div>` : ''}
+                <div class="hero-actions">
+                  <button class="action-pill primary" id="hero-btn-play">▶ ${escapeHtml(this.t('playFeatured'))}</button>
+                  ${slides.length > 1 ? `<button class="hero-nav-btn" id="hero-prev" aria-label="Previous">‹</button><button class="hero-nav-btn" id="hero-next" aria-label="Next">›</button>` : ''}
+                </div>
               </div>
-              <h1 class="hero-title">${escapeHtml(this.getGameTitle(feat))}</h1>
-              <p class="hero-desc">${escapeHtml(this.getGameDesc(feat) || 'Ready to play directly in your browser with zero installs.')}</p>
-              ${tags.length ? `<div class="hero-tags">${tags.map((tg) => `<span class="hero-tag">#${escapeHtml(tg)}</span>`).join('')}</div>` : ''}
-              <div class="hero-actions">
-                <button class="action-pill primary" id="hero-btn-play">▶ ${escapeHtml(this.t('playFeatured'))}</button>
-                ${navHtml}
-              </div>
-            </div>
-            <div class="hero-visual" style="cursor:pointer" id="hero-visual-play">
-              <div class="hero-visual-bg">${art}</div>
-              <div class="hero-visual-scrim"></div>
-              <div class="hero-play-pill">▶ ${escapeHtml(this.t('playFeatured'))}</div>
+              ${thumbRail}
             </div>
           </div>`;
 
         this._wireImageFallbacks(this.elHero);
 
         const go = () => {
+          this.sfx.launch();
           location.hash = '#/play/' + encodeURIComponent(feat.id);
         };
         document.getElementById('hero-btn-play').addEventListener('click', go);
-        document.getElementById('hero-visual-play').addEventListener('click', go);
 
         if (slides.length > 1) {
           const wrap = document.getElementById('hero-card-wrap');
-          wrap.addEventListener('mouseenter', () => { this.heroPaused = true; });
-          wrap.addEventListener('mouseleave', () => { this.heroPaused = false; });
+          wrap.addEventListener('mouseenter', () => {
+            this.heroPaused = true;
+            wrap.classList.add('is-paused');
+          });
+          wrap.addEventListener('mouseleave', () => {
+            this.heroPaused = false;
+            wrap.classList.remove('is-paused');
+          });
 
           document.getElementById('hero-prev').addEventListener('click', () => {
+            this.sfx.click();
             this.heroIndex = (this.heroIndex - 1 + slides.length) % slides.length;
             this._renderHero(allGames);
           });
           document.getElementById('hero-next').addEventListener('click', () => {
+            this.sfx.click();
             this.heroIndex = (this.heroIndex + 1) % slides.length;
             this._renderHero(allGames);
           });
           this.elHero.querySelectorAll('[data-hero-dot]').forEach((dot) => {
             dot.addEventListener('click', () => {
+              this.sfx.click();
               this.heroIndex = Number(dot.dataset.heroDot) || 0;
               this._renderHero(allGames);
             });
@@ -1676,6 +1898,54 @@
           }, 6500);
         }
       }
+    }
+
+    _renderCuratedShelves(allGames) {
+      if (!this.elShelves) return;
+      const byId = (ids) => ids.map((id) => allGames.find((g) => g.id === id)).filter(Boolean);
+      const shelves = [
+        {
+          eye: this.t('shelfActionEye'),
+          title: this.t('shelfActionTitle'),
+          hash: '#/category/action',
+          games: byId(['mirrorlock', 'swapshot', 'void-runner', 'skyvault', 'ricochet-ronin'])
+        },
+        {
+          eye: this.t('shelfCreativeEye'),
+          title: this.t('shelfCreativeTitle'),
+          hash: '#/category/experimental',
+          games: byId(['encore', 'sandflow', 'foldline', 'umbra', 'the-hours-we-leave'])
+        },
+        {
+          eye: this.t('shelfTouchEye'),
+          title: this.t('shelfTouchTitle'),
+          hash: '#/category/chill',
+          games: byId(['astral-putt', 'vector-rally', 'microbe-wars', 'hex-bloom', 'cloud-harbor'])
+        }
+      ].filter((s) => s.games.length >= 3);
+
+      this.elShelves.innerHTML = shelves.map((sh) => `
+        <div class="shelf-block">
+          <div class="shelf-head">
+            <div>
+              <div class="shelf-eyebrow">${escapeHtml(sh.eye)}</div>
+              <h3 class="shelf-title">${escapeHtml(sh.title)}</h3>
+            </div>
+            <button class="shelf-more" data-shelf-hash="${escapeHtml(sh.hash)}">${escapeHtml(this.t('shelfMore'))}</button>
+          </div>
+          <div class="shelf-row">
+            ${sh.games.map((g) => this._renderGameCard(g, true)).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      this.elShelves.querySelectorAll('[data-shelf-hash]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.sfx.click();
+          location.hash = btn.dataset.shelfHash;
+        });
+      });
+      this._bindGameCardEvents(this.elShelves);
     }
 
     _renderBlueprintCard(slot) {
@@ -1715,12 +1985,13 @@
       });
     }
 
-    _renderGameCard(g) {
+    _renderGameCard(g, compact) {
       const cat = this.getCatMeta(g.category);
-      const sizeClass = g.size === '2x2' ? 'tile-2x2' : g.size === '2x1' ? 'tile-2x1' : 'tile-1x1';
+      const sizeClass = compact ? 'tile-1x1' : (g.size === '2x2' ? 'tile-2x2' : g.size === '2x1' ? 'tile-2x1' : 'tile-1x1');
       const isFav = !!this.state.favorites[g.id];
       const plays = this.state.plays[g.id] || 0;
       const art = this.renderCoverArt(g, this.getGameTitle(g));
+      const sp = this.splitGameTitle(g);
       const highlight = this.getGameHighlight(g);
       const subText = plays > 0 ? `${highlight} · ${plays} ${this.t('playsSuffix')}` : highlight;
       const newBadge = this.isNewGame(g) ? `<span class="tile-badge-new">NEW</span>` : '';
@@ -1728,12 +1999,13 @@
       return `
         <article class="game-tile ${sizeClass}" style="--tile-accent:${cat.color}" data-game-id="${escapeHtml(g.id)}">
           <div class="tile-art">${art}</div>
+          <div class="tile-spotlight"></div>
           <div class="tile-sheen"></div>
           <div class="tile-scrim"></div>
           <div class="tile-top-bar">
             <div class="tile-pill-group">
-              <span class="tile-pill">${escapeHtml(this.getCatLabel(g.category))}</span>
               ${newBadge}
+              <span class="tile-pill">${escapeHtml(this.getCatLabel(g.category))}</span>
             </div>
             <div class="tile-top-right">
               <span class="tile-input-badge">${escapeHtml(this.getInputBadge(g, false))}</span>
@@ -1742,7 +2014,8 @@
           </div>
           <div class="tile-body">
             <div>
-              <div class="tile-title">${escapeHtml(this.getGameTitle(g))}</div>
+              <div class="tile-title-en">${escapeHtml(sp.main)}</div>
+              ${sp.sub ? `<div class="tile-title-zh">${escapeHtml(sp.sub)}</div>` : ''}
               <div class="tile-sub">${escapeHtml(subText)}</div>
             </div>
             <div class="tile-play-badge">▶</div>
@@ -1753,12 +2026,32 @@
     _bindGameCardEvents(container) {
       this._wireImageFallbacks(container);
       const allGames = this.getAllGames();
+      const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       container.querySelectorAll('.game-tile[data-game-id]').forEach((card) => {
         card.addEventListener('mouseenter', () => {
+          this.sfx.hover();
           if (this.route === 'play') return;
           const g = allGames.find((x) => x.id === card.dataset.gameId);
           if (g) this._syncBackdropTheme(g);
         });
+        if (!reduceMotion) {
+          card.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'touch') return;
+            const r = card.getBoundingClientRect();
+            const px = (e.clientX - r.left) / Math.max(1, r.width);
+            const py = (e.clientY - r.top) / Math.max(1, r.height);
+            card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+            card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+            const rx = ((0.5 - py) * 7.5).toFixed(2);
+            const ry = ((px - 0.5) * 7.5).toFixed(2);
+            card.style.setProperty('--rx', `${rx}deg`);
+            card.style.setProperty('--ry', `${ry}deg`);
+          });
+          card.addEventListener('pointerleave', () => {
+            card.style.setProperty('--rx', '0deg');
+            card.style.setProperty('--ry', '0deg');
+          });
+        }
         card.addEventListener('click', (e) => {
           const favBtn = e.target.closest('[data-fav-id]');
           if (favBtn) {
@@ -1767,6 +2060,7 @@
             this._renderDiscover();
             return;
           }
+          this.sfx.launch();
           location.hash = '#/play/' + encodeURIComponent(card.dataset.gameId);
         });
       });
@@ -1876,6 +2170,7 @@
       this.state.plays[game.id] = (this.state.plays[game.id] || 0) + 1;
       this.state.recent = [game.id, ...this.state.recent.filter((id) => id !== game.id)].slice(0, 12);
       this.saveState();
+      this._updateProfilePill();
       this._syncBackdropTheme(game);
 
       this.elPreviewStage.classList.add('hidden');
@@ -1884,6 +2179,10 @@
       const art = this.renderCoverArt(game, this.getGameTitle(game));
       const needsServerWarning = !!game.requiresServer && location.protocol === 'file:';
 
+      if (this.elStageAmbient) {
+        this.elStageAmbient.innerHTML = art;
+        this._wireImageFallbacks(this.elStageAmbient);
+      }
       this.elCurtainBg.innerHTML = art;
       this._wireImageFallbacks(this.elCurtainBg);
       this.elCurtainTitle.textContent = this.getGameTitle(game);
@@ -1987,8 +2286,177 @@
 
     _toggleFavorite(id) {
       this.state.favorites[id] = !this.state.favorites[id];
+      this.sfx.fav(!!this.state.favorites[id]);
       this.saveState();
       this._renderSidebar();
+      this._updateProfilePill();
+    }
+
+    // =========================================================================
+    // CROSS-GAME PLAYER PASSPORT & ACHIEVEMENTS
+    // =========================================================================
+    _scanCrossGameSaves() {
+      const specs = [
+        { id: 'mirrorlock', key: 'mirrorlock_save_v1', label: 'Mirrorlock' },
+        { id: 'swapshot', key: 'swapshot_records_v1', label: 'Swapshot' },
+        { id: 'encore', key: 'encore_save_v1', label: 'ENCORE' },
+        { id: 'skyvault', key: 'skyvault_save_v1', label: 'Skyvault' },
+        { id: 'sandflow', key: 'sandflow_progress_v1', label: 'Sandflow' },
+        { id: 'foldline', key: 'foldline_save_v1', label: 'Foldline' },
+        { id: 'microbe-wars', key: 'microbe_wars_save_v1', label: 'Microbe Wars' },
+        { id: 'astral-putt', key: 'astral_putt_progress_v1', label: 'Astral Putt' },
+        { id: 'ricochet-ronin', key: 'ricochet_ronin_save_v1', label: 'Ricochet Ronin' },
+        { id: 'hex-bloom', key: 'hex_bloom_save_v1', label: 'Hex Bloom' },
+        { id: 'prism-weaver', key: 'prism_weaver_save_v1', label: 'Prism Weaver' },
+        { id: 'magnetic-monks', key: 'magnetic_monks_save_v1', label: 'Magnetic Monks' },
+        { id: 'umbra', key: 'umbra_save_v1', label: 'UMBRA' },
+        { id: 'the-hours-we-leave', key: 'hours-we-leave-v1', label: 'The Hours We Leave' }
+      ];
+      const highlights = [];
+      let totalRecords = 0;
+
+      specs.forEach((sp) => {
+        const data = readJson(sp.key, null);
+        if (!data || typeof data !== 'object') return;
+        let summary = '';
+        if (typeof data.bestWave === 'number' && data.bestWave > 0) {
+          summary = `Wave ${data.bestWave}` + (data.bestScore ? ` · ${data.bestScore} pts` : '');
+          totalRecords += data.bestWave;
+        } else if (typeof data.bestScore === 'number' && data.bestScore > 0) {
+          summary = `${data.bestScore} pts`;
+          totalRecords += 1;
+        } else if (data.stars && typeof data.stars === 'object') {
+          const st = Object.values(data.stars).reduce((a, b) => a + (Number(b) || 0), 0);
+          if (st > 0) { summary = `${st} ★`; totalRecords += st; }
+        } else if (data.completed && typeof data.completed === 'object') {
+          const cnt = Array.isArray(data.completed) ? data.completed.length : Object.values(data.completed).filter(Boolean).length;
+          if (cnt > 0) { summary = `${cnt} cleared`; totalRecords += cnt; }
+        } else if (data.cleared && typeof data.cleared === 'object') {
+          const cnt = Array.isArray(data.cleared) ? data.cleared.length : Object.values(data.cleared).filter(Boolean).length;
+          if (cnt > 0) { summary = `${cnt} cleared`; totalRecords += cnt; }
+        } else if (data.rooms && typeof data.rooms === 'object') {
+          const vals = Object.values(data.rooms);
+          const st = vals.reduce((a, r) => a + (r && Number(r.stars) ? Number(r.stars) : 0), 0);
+          const clr = vals.filter((r) => r && (r.cleared || r.bestTime || r.stars > 0)).length;
+          if (st > 0) { summary = `${st} ★`; totalRecords += st; }
+          else if (clr > 0) { summary = `${clr} cleared`; totalRecords += clr; }
+        } else if (data.courses && typeof data.courses === 'object') {
+          const clr = Object.values(data.courses).filter((c) => c && (c.bestTime || c.medal)).length;
+          if (clr > 0) { summary = `${clr} courses`; totalRecords += clr; }
+        }
+        if (summary) highlights.push({ label: sp.label, summary });
+      });
+      return { highlights, totalRecords };
+    }
+
+    _computePassport() {
+      const games = this.getAllGames();
+      const playedIds = Object.keys(this.state.plays).filter((id) => (this.state.plays[id] || 0) > 0 && games.some((g) => g.id === id));
+      const totalSessions = Object.values(this.state.plays).reduce((a, b) => a + (Number(b) || 0), 0);
+      const favCount = Object.keys(this.state.favorites).filter((id) => this.state.favorites[id]).length;
+      const playedGenres = new Set(playedIds.map((id) => {
+        const g = games.find((x) => x.id === id);
+        return g ? g.category : '';
+      }).filter(Boolean));
+      const fpsPlayed = ['mirrorlock', 'swapshot', 'void-runner'].some((id) => (this.state.plays[id] || 0) > 0);
+      const bgCount = Object.keys(this.state.bgModesSeen || {}).length;
+      const cross = this._scanCrossGameSaves();
+
+      const badges = [
+        { id: 'first', ico: '🚀', zh: '初次登陆', en: 'First Contact', dZh: '游玩任意 1 款游戏', dEn: 'Play your first game', ok: playedIds.length >= 1 },
+        { id: 'fps', ico: '🎯', zh: '神枪手', en: 'Sharpshooter', dZh: '体验任意一款 3D FPS', dEn: 'Play any 3D FPS game', ok: fpsPlayed },
+        { id: 'hopper', ico: '🧭', zh: '全能玩家', en: 'Genre Hopper', dZh: '游玩 3 个不同分类', dEn: 'Play 3+ distinct genres', ok: playedGenres.size >= 3 },
+        { id: 'curator', ico: '♥', zh: '私人策展人', en: 'Curator', dZh: '收藏 3 款以上心仪游戏', dEn: 'Favorite 3+ games', ok: favCount >= 3 },
+        { id: 'explorer', ico: '⚡', zh: '大厅探险家', en: 'Arcade Explorer', dZh: '体验 5 款以上游戏', dEn: 'Explore 5+ games', ok: playedIds.length >= 5 },
+        { id: 'marathon', ico: '🔥', zh: '街机常客', en: 'Arcade Regular', dZh: '累计启动游戏 10 次', dEn: 'Reach 10+ total play sessions', ok: totalSessions >= 10 },
+        { id: 'vibe', ico: '🌌', zh: '氛围大师', en: 'Vibe Architect', dZh: '切换体验 2 种以上动态背景', dEn: 'Try 2+ dynamic backdrops', ok: bgCount >= 2 },
+        { id: 'pro', ico: '🏆', zh: '破纪录者', en: 'Record Holder', dZh: '在任意游戏内留下过关/高分存档', dEn: 'Earn a star, wave, or clear record', ok: cross.highlights.length >= 1 }
+      ];
+
+      const unlocked = badges.filter((b) => b.ok).length;
+      const xp = playedIds.length * 40 + totalSessions * 12 + unlocked * 75 + cross.totalRecords * 15;
+      const level = Math.min(20, 1 + Math.floor(xp / 140));
+      const xpInLevel = xp % 140;
+      const ranksZh = ['街机新人', '霓虹挑战者', '星环游侠', '高玩策展人', 'PLAYGRID 传奇'];
+      const ranksEn = ['Arcade Rookie', 'Neon Challenger', 'Grid Voyager', 'Master Curator', 'PLAYGRID Legend'];
+      const rIdx = Math.min(ranksZh.length - 1, Math.floor((level - 1) / 3));
+
+      return {
+        totalGames: games.length,
+        playedCount: playedIds.length,
+        totalSessions,
+        favCount,
+        cross,
+        badges,
+        unlocked,
+        level,
+        xp,
+        xpPct: Math.round((xpInLevel / 140) * 100),
+        rankTitle: this.state.lang === 'zh' ? ranksZh[rIdx] : ranksEn[rIdx]
+      };
+    }
+
+    _updateProfilePill() {
+      if (!this.elProfilePillText) return;
+      const p = this._computePassport();
+      this.elProfilePillText.textContent = `Lv.${p.level} · ${p.playedCount}/${p.totalGames}`;
+    }
+
+    _openProfile() {
+      if (!this.elProfileModal || !this.elProfileBody) return;
+      const p = this._computePassport();
+      const zh = this.state.lang === 'zh';
+      const savesHtml = p.cross.highlights.length
+        ? p.cross.highlights.map((h) => `<span class="save-chip"><span>${escapeHtml(h.label)}</span><strong>${escapeHtml(h.summary)}</strong></span>`).join('')
+        : `<p class="pane-tip">${escapeHtml(this.t('savesEmpty'))}</p>`;
+
+      this.elProfileBody.innerHTML = `
+        <div class="passport-hero">
+          <div class="passport-rank-left">
+            <div class="passport-emblem">${p.level >= 7 ? '👑' : p.level >= 4 ? '⚡' : '✦'}</div>
+            <div>
+              <div class="passport-rank-title">Lv.${p.level} · ${escapeHtml(p.rankTitle)}</div>
+              <div class="passport-rank-sub">${p.unlocked}/${p.badges.length} ${zh ? '成就已解锁' : 'achievements unlocked'} · ${p.xp} XP</div>
+            </div>
+          </div>
+          <div class="passport-xp-wrap">
+            <div class="passport-xp-head"><span>LV.${p.level}</span><span>${p.xpPct}%</span></div>
+            <div class="passport-xp-bar"><div class="passport-xp-fill" style="width:${p.xpPct}%"></div></div>
+          </div>
+        </div>
+
+        <div class="passport-stats">
+          <div class="pstat-card"><strong>${p.playedCount}/${p.totalGames}</strong><span>${escapeHtml(this.t('statExplored'))}</span></div>
+          <div class="pstat-card"><strong>${p.totalSessions}</strong><span>${escapeHtml(this.t('statSessions'))}</span></div>
+          <div class="pstat-card"><strong>${p.favCount}</strong><span>${escapeHtml(this.t('statSaved'))}</span></div>
+          <div class="pstat-card"><strong>${p.cross.highlights.length}</strong><span>${escapeHtml(this.t('statRecords'))}</span></div>
+        </div>
+
+        <div>
+          <div class="passport-section-title">${escapeHtml(this.t('savesHeading'))}</div>
+          <div class="passport-saves">${savesHtml}</div>
+        </div>
+
+        <div>
+          <div class="passport-section-title">${escapeHtml(this.t('achHeading'))}</div>
+          <div class="badge-grid">
+            ${p.badges.map((b) => `
+              <div class="ach-card ${b.ok ? 'unlocked' : ''}">
+                <div class="ach-ico">${b.ico}</div>
+                <div>
+                  <div class="ach-name">${escapeHtml(zh ? b.zh : b.en)} ${b.ok ? '✓' : ''}</div>
+                  <div class="ach-desc">${escapeHtml(zh ? b.dZh : b.dEn)}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      this.elProfileModal.classList.remove('hidden');
+    }
+
+    _closeProfile() {
+      if (this.elProfileModal) this.elProfileModal.classList.add('hidden');
     }
 
     // =========================================================================

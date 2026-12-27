@@ -16,6 +16,7 @@
     <div class="bg-light-beams"></div>
     <canvas id="bg-canvas" class="bg-canvas"></canvas>
     <div class="bg-grid-pattern"></div>
+    <div class="bg-grain"></div>
     <div class="bg-vignette"></div>
   </div>
 
@@ -90,9 +91,18 @@
         </div>
 
         <div class="topbar-actions">
+          <button id="btn-profile" class="action-pill ghost profile-pill" data-i18n-title="profileTip" title="Player Passport & Achievements">
+            <span class="profile-crest">✦</span>
+            <span id="profile-pill-text">Lv.1 · 0/20</span>
+          </button>
+
           <button id="btn-bg-mode" class="action-pill ghost" data-i18n-title="bgModeTip" title="Switch Background Theme">
             <span id="bg-mode-ico">🌌</span>
             <span class="hide-sm" id="bg-mode-label">霓虹街机</span>
+          </button>
+
+          <button id="btn-sfx" class="icon-pill" data-i18n-title="sfxTip" title="Toggle Console UI Sound" aria-label="Toggle UI Sound">
+            <span id="sfx-ico">🔊</span>
           </button>
 
           <button id="btn-random" class="action-pill ghost" data-i18n-title="randomTip">
@@ -113,8 +123,11 @@
 
       <!-- VIEW 1: DISCOVER / CATALOG HOME -->
       <main id="view-discover" class="view">
-        <!-- Hero Spotlight / Launchpad -->
+        <!-- Full-Bleed Cinema Hero Spotlight -->
         <section id="hero-slot" class="hero-slot"></section>
+
+        <!-- Curated Editorial Showcase Shelves (shown on clean Home) -->
+        <section id="curated-shelves" class="curated-shelves"></section>
 
         <!-- Filter Bar -->
         <section class="toolbar-row">
@@ -174,8 +187,10 @@
 
         <div id="player-layout" class="player-layout">
           <div class="player-main">
-            <!-- Game Stage Box -->
-            <div id="stage-box" class="stage-box">
+            <!-- Game Stage Frame with YouTube-style Ambient Halo -->
+            <div class="stage-frame">
+              <div id="stage-ambient-glow" class="stage-ambient-glow" aria-hidden="true"></div>
+              <div id="stage-box" class="stage-box">
               <iframe
                 id="game-iframe"
                 class="game-iframe"
@@ -214,6 +229,7 @@
                   </button>
                   <div id="curtain-server-note" class="curtain-server-note hidden"></div>
                 </div>
+              </div>
               </div>
             </div>
 
@@ -403,6 +419,21 @@
         </div>
         <div id="manage-list" class="manage-list"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- PLAYER PASSPORT & ACHIEVEMENTS MODAL -->
+  <div id="profile-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal-backdrop" id="profile-backdrop"></div>
+    <div class="modal-panel profile-panel">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">PLAYGRID PASSPORT</span>
+          <h2 id="profile-modal-title" data-i18n="profileTitle">玩家档案与成就</h2>
+        </div>
+        <button id="btn-close-profile" class="icon-pill" aria-label="Close">✕</button>
+      </div>
+      <div id="profile-body" class="profile-body"></div>
     </div>
   </div>
 
