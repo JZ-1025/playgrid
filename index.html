@@ -8,11 +8,15 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Ambient Background Layers -->
-  <div class="bg-aurora" aria-hidden="true">
-    <div class="aurora-blob blob-1"></div>
-    <div class="aurora-blob blob-2"></div>
+  <!-- Dynamic Living Arcade Background -->
+  <div class="bg-aurora" id="bg-aurora" aria-hidden="true">
+    <div class="aurora-ribbon ribbon-1"></div>
+    <div class="aurora-ribbon ribbon-2"></div>
+    <div class="aurora-ribbon ribbon-3"></div>
+    <div class="bg-light-beams"></div>
+    <canvas id="bg-canvas" class="bg-canvas"></canvas>
     <div class="bg-grid-pattern"></div>
+    <div class="bg-vignette"></div>
   </div>
 
   <div id="shell" class="shell">
@@ -86,6 +90,11 @@
         </div>
 
         <div class="topbar-actions">
+          <button id="btn-bg-mode" class="action-pill ghost" data-i18n-title="bgModeTip" title="Switch Background Theme">
+            <span id="bg-mode-ico">🌌</span>
+            <span class="hide-sm" id="bg-mode-label">霓虹街机</span>
+          </button>
+
           <button id="btn-random" class="action-pill ghost" data-i18n-title="randomTip">
             <span>🎲</span>
             <span class="hide-sm" data-i18n="randomGame">手气不错</span>

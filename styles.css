@@ -24,6 +24,11 @@
   --violet: #a78bfa;
   --mint: #2ef2a3;
 
+  /* Dynamic Ambient Theme Colors (live-synced with Hero / active game) */
+  --amb-a: #38e8ff;
+  --amb-b: #7c3aed;
+  --amb-c: #ccff29;
+
   --sidebar-w: 238px;
   --sidebar-mini: 76px;
   --topbar-h: 68px;
@@ -59,7 +64,7 @@ a {
 }
 
 /* =========================================================================
-   AMBIENT BACKGROUND
+   LIVING ARCADE BACKGROUND (Ambilight + Perspective Canvas + Aurora)
    ========================================================================= */
 .bg-aurora {
   position: fixed;
@@ -67,40 +72,141 @@ a {
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
+  background:
+    radial-gradient(1200px 680px at 52% -8%, color-mix(in srgb, var(--amb-a) 22%, transparent), transparent 68%),
+    radial-gradient(960px 620px at 88% 82%, color-mix(in srgb, var(--amb-b) 24%, transparent), transparent 70%),
+    radial-gradient(760px 540px at 12% 76%, color-mix(in srgb, var(--amb-c) 14%, transparent), transparent 72%),
+    linear-gradient(180deg, #070a16 0%, #0a0d1d 48%, #070912 100%);
+  transition: background 0.9s ease;
 }
 
-.aurora-blob {
+.aurora-ribbon {
   position: absolute;
   border-radius: 50%;
-  filter: blur(110px);
-  opacity: 0.34;
+  filter: blur(95px);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  transition: background 0.9s ease, opacity 0.6s ease;
 }
 
-.blob-1 {
-  width: 620px;
-  height: 620px;
-  top: -220px;
-  left: -120px;
-  background: radial-gradient(circle, #5b3df5 0%, transparent 70%);
+.ribbon-1 {
+  width: 820px;
+  height: 480px;
+  top: -150px;
+  left: 6%;
+  opacity: 0.52;
+  background: radial-gradient(ellipse at center, var(--amb-a) 0%, transparent 70%);
+  animation: auroraDrift1 16s ease-in-out infinite alternate;
 }
 
-.blob-2 {
-  width: 560px;
-  height: 560px;
-  right: -140px;
-  bottom: -180px;
-  background: radial-gradient(circle, #0ea5b7 0%, transparent 70%);
+.ribbon-2 {
+  width: 760px;
+  height: 540px;
+  right: -110px;
+  top: 14%;
+  opacity: 0.5;
+  background: radial-gradient(ellipse at center, var(--amb-b) 0%, transparent 70%);
+  animation: auroraDrift2 21s ease-in-out infinite alternate;
+}
+
+.ribbon-3 {
+  width: 720px;
+  height: 460px;
+  left: 20%;
+  bottom: -160px;
+  opacity: 0.38;
+  background: radial-gradient(ellipse at center, var(--amb-c) 0%, transparent 72%);
+  animation: auroraDrift3 18s ease-in-out infinite alternate;
+}
+
+@keyframes auroraDrift1 {
+  0% { transform: translate3d(-4%, -2%, 0) rotate(-6deg) scale(1); }
+  100% { transform: translate3d(8%, 6%, 0) rotate(8deg) scale(1.12); }
+}
+
+@keyframes auroraDrift2 {
+  0% { transform: translate3d(4%, 4%, 0) rotate(6deg) scale(1.06); }
+  100% { transform: translate3d(-7%, -6%, 0) rotate(-8deg) scale(0.96); }
+}
+
+@keyframes auroraDrift3 {
+  0% { transform: translate3d(-5%, 3%, 0) scale(0.95); }
+  100% { transform: translate3d(7%, -5%, 0) scale(1.14); }
+}
+
+.bg-light-beams {
+  position: absolute;
+  inset: -10% -10% auto -10%;
+  height: 62vh;
+  background:
+    conic-gradient(from 192deg at 22% -6%, transparent 0deg, color-mix(in srgb, var(--amb-a) 16%, transparent) 12deg, transparent 26deg),
+    conic-gradient(from 154deg at 78% -8%, transparent 0deg, color-mix(in srgb, var(--amb-b) 18%, transparent) 14deg, transparent 30deg);
+  filter: blur(22px);
+  opacity: 0.85;
+  animation: beamPulse 11s ease-in-out infinite alternate;
+}
+
+@keyframes beamPulse {
+  0% { opacity: 0.62; transform: translateX(-1.5%); }
+  100% { opacity: 0.95; transform: translateX(1.5%); }
+}
+
+.bg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .bg-grid-pattern {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
+    radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 28px 28px, 56px 56px, 56px 56px;
+  mask-image: radial-gradient(ellipse 92% 76% at 52% 28%, #000 32%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 92% 76% at 52% 28%, #000 32%, transparent 100%);
+  opacity: 0.72;
+}
+
+.bg-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 95% 95% at 50% 45%, transparent 52%, rgba(4, 6, 12, 0.68) 100%);
+}
+
+/* Backdrop theme mode presets */
+body[data-bg-mode="minimal"] .aurora-ribbon {
+  opacity: 0.16;
+}
+body[data-bg-mode="minimal"] .bg-light-beams,
+body[data-bg-mode="minimal"] .bg-canvas {
+  opacity: 0.18;
+}
+body[data-bg-mode="cyber"] .bg-grid-pattern {
+  opacity: 0.95;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--amb-a) 11%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--amb-a) 11%, transparent) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
+body[data-bg-mode="nebula"] .ribbon-1,
+body[data-bg-mode="nebula"] .ribbon-2 {
+  opacity: 0.56;
+  filter: blur(80px);
+}
+body[data-bg-mode="nebula"] .bg-grid-pattern {
+  opacity: 0.28;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-ribbon,
+  .bg-light-beams {
+    animation: none;
+  }
 }
 
 /* =========================================================================
@@ -119,10 +225,10 @@ a {
   left: 0;
   bottom: 0;
   width: var(--sidebar-w);
-  background: rgba(11, 14, 24, 0.88);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-right: 1px solid var(--border);
+  background: rgba(10, 13, 25, 0.74);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  border-right: 1px solid rgba(255, 255, 255, 0.09);
   display: flex;
   flex-direction: column;
   padding: 14px 12px;
@@ -361,10 +467,10 @@ a {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: rgba(9, 11, 18, 0.78);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid var(--border);
+  background: rgba(8, 11, 22, 0.68);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.085);
   z-index: 30;
 }
 
@@ -502,18 +608,47 @@ a {
 .hero-card {
   position: relative;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   background:
-    radial-gradient(640px 280px at 88% 20%, rgba(204, 255, 41, 0.14), transparent 70%),
-    radial-gradient(460px 260px at 15% 90%, rgba(56, 232, 255, 0.12), transparent 70%),
-    linear-gradient(135deg, #14192c 0%, #0e1220 100%);
+    radial-gradient(640px 280px at 88% 20%, color-mix(in srgb, var(--amb-a) 18%, transparent), transparent 70%),
+    radial-gradient(460px 260px at 15% 90%, color-mix(in srgb, var(--amb-b) 18%, transparent), transparent 70%),
+    linear-gradient(135deg, rgba(18, 24, 44, 0.8) 0%, rgba(11, 15, 29, 0.84) 100%);
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
   padding: 28px 32px;
   overflow: hidden;
   display: grid;
   grid-template-columns: 1.12fr 1fr;
   gap: 28px;
   align-items: center;
-  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.hero-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+.hero-ambient-art {
+  position: absolute !important;
+  inset: -24px;
+  z-index: 0 !important;
+  opacity: 0.24;
+  filter: blur(42px) saturate(160%);
+  transform: scale(1.1);
+  pointer-events: none;
+  mask-image: linear-gradient(110deg, transparent 8%, rgba(0, 0, 0, 0.9) 62%, #000 100%);
+  -webkit-mask-image: linear-gradient(110deg, transparent 8%, rgba(0, 0, 0, 0.9) 62%, #000 100%);
+}
+
+.hero-ambient-art img,
+.hero-ambient-art svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .hero-top-row {

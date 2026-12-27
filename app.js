@@ -15,13 +15,20 @@
   ];
 
   const THEMES = {
-    lime: { bg1: '#111b10', bg2: '#090d14', a: '#ccff29', b: '#45f29c' },
-    coral: { bg1: '#23101a', bg2: '#0c0d16', a: '#ff5c7c', b: '#ff9654' },
-    cyan: { bg1: '#0d1d29', bg2: '#090d18', a: '#38e8ff', b: '#6c8bff' },
-    amber: { bg1: '#231a0d', bg2: '#0c0e17', a: '#ffb830', b: '#ff6f4c' },
-    violet: { bg1: '#1a132c', bg2: '#0a0c16', a: '#a78bfa', b: '#f472b6' },
-    mint: { bg1: '#0d221c', bg2: '#090d16', a: '#2ef2a3', b: '#38e8ff' }
+    lime: { bg1: '#111b10', bg2: '#090d14', a: '#ccff29', b: '#45f29c', amb: ['#ccff29', '#10b981', '#38e8ff'] },
+    coral: { bg1: '#23101a', bg2: '#0c0d16', a: '#ff5c7c', b: '#ff9654', amb: ['#ff5c7c', '#f97316', '#a78bfa'] },
+    cyan: { bg1: '#0d1d29', bg2: '#090d18', a: '#38e8ff', b: '#6c8bff', amb: ['#38e8ff', '#6366f1', '#2ef2a3'] },
+    amber: { bg1: '#231a0d', bg2: '#0c0e17', a: '#ffb830', b: '#ff6f4c', amb: ['#ffb830', '#f43f5e', '#38e8ff'] },
+    violet: { bg1: '#1a132c', bg2: '#0a0c16', a: '#a78bfa', b: '#f472b6', amb: ['#a78bfa', '#ec4899', '#38e8ff'] },
+    mint: { bg1: '#0d221c', bg2: '#090d16', a: '#2ef2a3', b: '#38e8ff', amb: ['#2ef2a3', '#06b6d4', '#a78bfa'] }
   };
+
+  const BG_MODES = [
+    { id: 'arcade', ico: '🌌', zh: '霓虹街机', en: 'Neon Arcade' },
+    { id: 'cyber', ico: '⚡', zh: '赛博空间', en: 'Cyber Grid' },
+    { id: 'nebula', ico: '✨', zh: '星云漫游', en: 'Starlight' },
+    { id: 'minimal', ico: '🌑', zh: '极简深空', en: 'Minimal' }
+  ];
 
   // 8 stylized empty-slot blueprint previews (shown only when preview toggle is on & catalog is empty)
   const BLUEPRINT_SLOTS = [
@@ -46,6 +53,8 @@
       searchPlaceholder: '搜索游戏名称、标签或玩法… (按 / 聚焦)',
       randomGame: '手气不错',
       randomTip: '随机打开一款游戏',
+      bgModeTip: '切换动态背景氛围',
+      toastBgMode: '背景氛围已切换：',
       blueprintToggle: '预览占位展位',
       sortFeatured: '推荐排序',
       sortNewest: '最新上架',
@@ -148,6 +157,8 @@
       searchPlaceholder: 'Search games, tags, or genres… (Press /)',
       randomGame: 'Surprise Me',
       randomTip: 'Open a random game',
+      bgModeTip: 'Switch Dynamic Backdrop',
+      toastBgMode: 'Backdrop: ',
       blueprintToggle: 'Preview Empty Slots',
       sortFeatured: 'Featured',
       sortNewest: 'Newest',
@@ -489,6 +500,454 @@
   }
 
   // =========================================================================
+  // DYNAMIC LIVING ARCADE BACKDROP ENGINE (Zero-dependency Canvas 2D)
+  // =========================================================================
+  function hexToRgb(hex) {
+    const h = String(hex || '#38e8ff').replace('#', '');
+    const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16) || 0x38e8ff;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  class ArcadeBackdrop {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas ? canvas.getContext('2d') : null;
+      this.mode = 'arcade';
+      this.paused = false;
+      this.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      this.w = 1280;
+      this.h = 720;
+      this.dpr = 1;
+      this.t = 0;
+      this.lastTs = 0;
+      this.rafId = null;
+
+      this.mx = 0.5;
+      this.my = 0.35;
+      this.tmx = 0.5;
+      this.tmy = 0.35;
+      this.mouseActive = false;
+
+      // Smoothly interpolated RGB theme colors
+      this.curA = hexToRgb('#38e8ff');
+      this.curB = hexToRgb('#7c3aed');
+      this.curC = hexToRgb('#ccff29');
+      this.tgtA = this.curA.slice();
+      this.tgtB = this.curB.slice();
+      this.tgtC = this.curC.slice();
+
+      this.stars = [];
+      this.shapes = [];
+      this.comets = [];
+
+      if (!this.ctx) return;
+      this._initEntities();
+      this._resize();
+      window.addEventListener('resize', () => this._resize());
+      window.addEventListener('pointermove', (e) => {
+        this.tmx = e.clientX / Math.max(1, window.innerWidth);
+        this.tmy = e.clientY / Math.max(1, window.innerHeight);
+        this.mouseActive = true;
+      }, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !this.paused && !this.reduced) this._startLoop();
+      });
+
+      this._drawFrame(0.016);
+      if (!this.reduced) this._startLoop();
+    }
+
+    _initEntities() {
+      // Deterministic pleasant spread of starfield + floating arcade glyphs
+      let seed = 42197;
+      const rand = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+
+      this.stars = [];
+      for (let i = 0; i < 88; i++) {
+        this.stars.push({
+          x: rand(),
+          y: rand(),
+          z: 0.25 + rand() * 0.95,
+          r: 0.7 + rand() * 1.7,
+          tw: rand() * Math.PI * 2,
+          twSpd: 0.8 + rand() * 1.8,
+          ci: i % 3
+        });
+      }
+
+      const kinds = ['tri', 'dia', 'hex', 'plus', 'ring'];
+      this.shapes = [];
+      for (let i = 0; i < 24; i++) {
+        this.shapes.push({
+          x: rand(),
+          y: rand(),
+          vx: (rand() - 0.5) * 0.012,
+          vy: -(0.008 + rand() * 0.018),
+          size: 7 + rand() * 15,
+          rot: rand() * Math.PI * 2,
+          vr: (rand() - 0.5) * 0.45,
+          kind: kinds[i % kinds.length],
+          ci: i % 3,
+          alpha: 0.14 + rand() * 0.22,
+          depth: 0.4 + rand() * 0.9
+        });
+      }
+
+      this.comets = [
+        { x: 0.18, y: 0.12, vx: 0.26, vy: 0.11, life: 0.4, max: 1.0, wait: 1.2 },
+        { x: 0.72, y: 0.06, vx: -0.22, vy: 0.13, life: 0, max: 1.0, wait: 4.5 }
+      ];
+    }
+
+    _resize() {
+      if (!this.canvas) return;
+      this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      this.w = Math.max(320, window.innerWidth);
+      this.h = Math.max(320, window.innerHeight);
+      this.canvas.width = Math.round(this.w * this.dpr);
+      this.canvas.height = Math.round(this.h * this.dpr);
+      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      if (this.paused || this.reduced) this._drawFrame(0);
+    }
+
+    setMode(modeId) {
+      this.mode = modeId || 'arcade';
+      document.body.dataset.bgMode = this.mode;
+      this._drawFrame(0);
+    }
+
+    setTheme(themeName) {
+      const th = THEMES[themeName] || THEMES.cyan;
+      const amb = th.amb || [th.a, th.b, '#ccff29'];
+      document.documentElement.style.setProperty('--amb-a', amb[0]);
+      document.documentElement.style.setProperty('--amb-b', amb[1]);
+      document.documentElement.style.setProperty('--amb-c', amb[2]);
+      this.tgtA = hexToRgb(amb[0]);
+      this.tgtB = hexToRgb(amb[1]);
+      this.tgtC = hexToRgb(amb[2]);
+      if (this.paused || this.reduced) {
+        this.curA = this.tgtA.slice();
+        this.curB = this.tgtB.slice();
+        this.curC = this.tgtC.slice();
+        this._drawFrame(0);
+      }
+    }
+
+    setPaused(flag) {
+      const next = !!flag;
+      if (this.paused === next) return;
+      this.paused = next;
+      if (this.paused) {
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+        // Render one crisp ambient static frame behind player
+        this._drawFrame(0);
+      } else if (!this.reduced) {
+        this.lastTs = 0;
+        this._startLoop();
+      }
+    }
+
+    _startLoop() {
+      if (this.rafId) return;
+      const tick = (ts) => {
+        if (this.paused || document.hidden || this.reduced) {
+          this.rafId = null;
+          return;
+        }
+        const dt = this.lastTs ? Math.min(0.05, (ts - this.lastTs) / 1000) : 0.016;
+        this.lastTs = ts;
+        this._drawFrame(dt);
+        this.rafId = requestAnimationFrame(tick);
+      };
+      this.rafId = requestAnimationFrame(tick);
+    }
+
+    _rgba(rgb, a) {
+      return `rgba(${Math.round(rgb[0])},${Math.round(rgb[1])},${Math.round(rgb[2])},${a.toFixed(3)})`;
+    }
+
+    _drawFrame(dt) {
+      const ctx = this.ctx;
+      if (!ctx) return;
+      const w = this.w;
+      const h = this.h;
+      this.t += dt;
+
+      // Smooth pointer & color lerps
+      const lf = Math.min(1, dt * 3.8 + 0.02);
+      this.mx += (this.tmx - this.mx) * lf;
+      this.my += (this.tmy - this.my) * lf;
+      for (let i = 0; i < 3; i++) {
+        this.curA[i] += (this.tgtA[i] - this.curA[i]) * lf;
+        this.curB[i] += (this.tgtB[i] - this.curB[i]) * lf;
+        this.curC[i] += (this.tgtC[i] - this.curC[i]) * lf;
+      }
+
+      const pal = [this.curA, this.curB, this.curC];
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Soft interactive cursor spotlight
+      const cx = this.mx * w;
+      const cy = this.my * h;
+      if (this.mode !== 'minimal') {
+        const rad = this.mode === 'cyber' ? 420 : 380;
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+        g.addColorStop(0, this._rgba(this.curA, this.mouseActive ? 0.14 : 0.08));
+        g.addColorStop(0.5, this._rgba(this.curB, 0.05));
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 2. Perspective Neon Horizon Floor Grid (Arcade & Cyber modes)
+      if (this.mode === 'arcade' || this.mode === 'cyber') {
+        const horizonY = h * (this.mode === 'cyber' ? 0.54 : 0.55);
+        const vpX = w * 0.56 + (this.mx - 0.5) * 95;
+        const floorH = h - horizonY;
+        const boost = this.mode === 'cyber' ? 1.55 : 1.32;
+
+        // Subtle luminous arcade portal halo centered at vanishing point
+        const haloR = Math.min(w, h) * 0.28;
+        const halo = ctx.createRadialGradient(vpX, horizonY, 0, vpX, horizonY, haloR);
+        halo.addColorStop(0, this._rgba(this.curC, 0.16 * boost));
+        halo.addColorStop(0.4, this._rgba(this.curA, 0.14 * boost));
+        halo.addColorStop(0.75, this._rgba(this.curB, 0.08 * boost));
+        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(vpX - haloR, horizonY - haloR, haloR * 2, haloR * 2);
+
+        // Horizon atmospheric glow band
+        const hg = ctx.createLinearGradient(0, horizonY - 100, 0, horizonY + 120);
+        hg.addColorStop(0, 'rgba(0,0,0,0)');
+        hg.addColorStop(0.46, this._rgba(this.curA, 0.18 * boost));
+        hg.addColorStop(0.56, this._rgba(this.curB, 0.15 * boost));
+        hg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = hg;
+        ctx.fillRect(0, horizonY - 100, w, 220);
+
+        // Crisp luminous horizon hairline
+        const hl = ctx.createLinearGradient(w * 0.05, 0, w * 0.96, 0);
+        hl.addColorStop(0, 'rgba(0,0,0,0)');
+        hl.addColorStop(0.28, this._rgba(this.curA, 0.42 * boost));
+        hl.addColorStop(0.55, this._rgba(this.curC, 0.36 * boost));
+        hl.addColorStop(0.82, this._rgba(this.curB, 0.36 * boost));
+        hl.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.strokeStyle = hl;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.04, horizonY);
+        ctx.lineTo(w * 0.96, horizonY);
+        ctx.stroke();
+
+        // Perspective receding vertical lines
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, horizonY, w, floorH);
+        ctx.clip();
+
+        const cols = 18;
+        for (let i = -cols; i <= cols; i++) {
+          const spread = i / cols;
+          const bx = vpX + spread * w * 1.65;
+          const fade = Math.max(0, 1 - Math.abs(spread) * 0.9);
+          ctx.strokeStyle = this._rgba(i % 2 === 0 ? this.curA : this.curB, (0.16 * fade + 0.025) * boost);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(vpX + spread * 34, horizonY);
+          ctx.lineTo(bx, h + 10);
+          ctx.stroke();
+        }
+
+        // Scrolling horizontal depth lines (exponential perspective spacing)
+        const speed = this.mode === 'cyber' ? 0.55 : 0.32;
+        const phase = (this.t * speed) % 1;
+        const rows = 14;
+        for (let j = 0; j < rows; j++) {
+          const p = (j + phase) / rows;
+          const depth = p * p * p;
+          const y = horizonY + depth * floorH;
+          const a = Math.min(0.38, (0.05 + p * 0.28) * boost);
+          ctx.strokeStyle = this._rgba(this.curA, a);
+          ctx.lineWidth = 0.85 + p * 0.85;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 3. Orbital Celestial Arcs (Arcade & Nebula modes)
+      if (this.mode === 'arcade' || this.mode === 'nebula') {
+        const ox = w * 0.78 + (this.mx - 0.5) * -28;
+        const oy = h * 0.26 + (this.my - 0.5) * -22;
+        const baseA = this.mode === 'nebula' ? 0.16 : 0.1;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.rotate(this.t * 0.04);
+        ctx.strokeStyle = this._rgba(this.curA, baseA);
+        ctx.lineWidth = 1;
+        ctx.setLineDash([12, 16]);
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.min(w, h) * 0.24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.rotate(-this.t * 0.09);
+        ctx.strokeStyle = this._rgba(this.curB, baseA * 1.1);
+        ctx.setLineDash([4, 14]);
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.min(w, h) * 0.34, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // 4. Twinkling Starfield + Stardust
+      const starScale = this.mode === 'nebula' ? 1.55 : this.mode === 'minimal' ? 0.7 : 1.0;
+      for (let i = 0; i < this.stars.length; i++) {
+        const s = this.stars[i];
+        s.tw += dt * s.twSpd;
+        const px = ((s.x * w + (this.mx - 0.5) * -26 * s.z) % w + w) % w;
+        const py = ((s.y * h + (this.my - 0.5) * -18 * s.z) % h + h) % h;
+        const alpha = (0.18 + 0.55 * (0.5 + 0.5 * Math.sin(s.tw))) * Math.min(1, starScale);
+        ctx.fillStyle = s.ci === 0 ? `rgba(255,255,255,${alpha.toFixed(3)})` : this._rgba(pal[s.ci], alpha * 0.85);
+        ctx.beginPath();
+        ctx.arc(px, py, s.r * (this.mode === 'nebula' ? 1.15 : 0.9), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 5. Shooting Star Comets (Nebula & Arcade modes)
+      if (this.mode === 'nebula' || this.mode === 'arcade') {
+        for (let i = 0; i < this.comets.length; i++) {
+          const c = this.comets[i];
+          if (c.wait > 0) {
+            c.wait -= dt;
+            continue;
+          }
+          c.life += dt * 0.75;
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          if (c.life >= c.max) {
+            c.life = 0;
+            c.wait = this.mode === 'nebula' ? (2.2 + i * 2.1) : (5.0 + i * 3.5);
+            c.x = i === 0 ? 0.14 + (this.t % 0.4) : 0.86 - (this.t % 0.3);
+            c.y = 0.04 + ((this.t * 0.13) % 0.18);
+            continue;
+          }
+          const env = Math.sin((c.life / c.max) * Math.PI);
+          const x1 = c.x * w;
+          const y1 = c.y * h;
+          const x0 = x1 - c.vx * w * 0.22;
+          const y0 = y1 - c.vy * h * 0.22;
+          const cg = ctx.createLinearGradient(x0, y0, x1, y1);
+          cg.addColorStop(0, 'rgba(255,255,255,0)');
+          cg.addColorStop(0.7, this._rgba(this.curA, 0.45 * env));
+          cg.addColorStop(1, `rgba(255,255,255,${(0.85 * env).toFixed(3)})`);
+          ctx.strokeStyle = cg;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+        }
+      }
+
+      // 6. Floating Geometric Arcade Glyphs + Interactive Constellation Links
+      if (this.mode !== 'minimal') {
+        const pts = [];
+        for (let i = 0; i < this.shapes.length; i++) {
+          const sh = this.shapes[i];
+          sh.x = (sh.x + sh.vx * dt + 1) % 1;
+          sh.y = (sh.y + sh.vy * dt + 1) % 1;
+          sh.rot += sh.vr * dt;
+          const sx = sh.x * w + (this.mx - 0.5) * -36 * sh.depth;
+          const sy = sh.y * h + (this.my - 0.5) * -28 * sh.depth;
+          pts.push({ x: sx, y: sy, col: pal[sh.ci], sh });
+
+          const distM = Math.hypot(sx - cx, sy - cy);
+          const boost = distM < 240 ? (1 - distM / 240) * 0.42 : 0;
+          const col = pal[sh.ci];
+          const a = Math.min(0.72, sh.alpha + boost);
+
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(sh.rot);
+          ctx.strokeStyle = this._rgba(col, a);
+          ctx.lineWidth = 1.25;
+
+          const r = sh.size * (this.mode === 'cyber' ? 1.08 : 0.96);
+          if (sh.kind === 'tri') {
+            ctx.beginPath();
+            for (let k = 0; k < 3; k++) {
+              const ang = (k * Math.PI * 2) / 3 - Math.PI / 2;
+              const px = Math.cos(ang) * r;
+              const py = Math.sin(ang) * r;
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.stroke();
+          } else if (sh.kind === 'dia') {
+            ctx.beginPath();
+            ctx.moveTo(0, -r); ctx.lineTo(r * 0.72, 0); ctx.lineTo(0, r); ctx.lineTo(-r * 0.72, 0);
+            ctx.closePath();
+            ctx.stroke();
+          } else if (sh.kind === 'hex') {
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const ang = (k * Math.PI) / 3;
+              const px = Math.cos(ang) * r * 0.85;
+              const py = Math.sin(ang) * r * 0.85;
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.stroke();
+          } else if (sh.kind === 'plus') {
+            ctx.beginPath();
+            ctx.moveTo(-r * 0.55, 0); ctx.lineTo(r * 0.55, 0);
+            ctx.moveTo(0, -r * 0.55); ctx.lineTo(0, r * 0.55);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Draw subtle energy links between nodes close to each other / cursor
+        ctx.lineWidth = 1;
+        for (let i = 0; i < pts.length; i++) {
+          const p1 = pts[i];
+          const dm = Math.hypot(p1.x - cx, p1.y - cy);
+          if (dm < 210) {
+            ctx.strokeStyle = this._rgba(this.curA, (1 - dm / 210) * 0.2);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(cx, cy);
+            ctx.stroke();
+          }
+          for (let j = i + 1; j < pts.length; j++) {
+            const p2 = pts[j];
+            const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+            if (d < 165) {
+              ctx.strokeStyle = this._rgba(p1.col, (1 - d / 165) * 0.13);
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // =========================================================================
   // MAIN PORTAL APPLICATION
   // =========================================================================
   class PlayGridApp {
@@ -498,6 +957,7 @@
         lang: savedState.lang || 'zh',
         collapsed: !!savedState.collapsed,
         showBlueprint: savedState.showBlueprint !== undefined ? !!savedState.showBlueprint : true,
+        bgMode: savedState.bgMode || 'arcade',
         favorites: savedState.favorites || {},
         likes: savedState.likes || {},
         plays: savedState.plays || {},
@@ -525,10 +985,13 @@
       this.loaderTimer = null;
 
       this._cacheEls();
+      this.backdrop = new ArcadeBackdrop(document.getElementById('bg-canvas'));
+      this.backdrop.setMode(this.state.bgMode);
       this._populateSelects();
       this._bindEvents();
       this._applySidebarState();
       this._applyI18n();
+      this._updateBgModeBtn();
       this._handleHashChange();
     }
 
@@ -752,8 +1215,23 @@
         this.state.lang = this.state.lang === 'zh' ? 'en' : 'zh';
         this.saveState();
         this._applyI18n();
+        this._updateBgModeBtn();
         this._renderAll();
       });
+
+      const btnBgMode = document.getElementById('btn-bg-mode');
+      if (btnBgMode) {
+        btnBgMode.addEventListener('click', () => {
+          const idx = BG_MODES.findIndex((m) => m.id === this.state.bgMode);
+          const next = BG_MODES[(idx + 1) % BG_MODES.length];
+          this.state.bgMode = next.id;
+          this.saveState();
+          this.backdrop.setMode(next.id);
+          this._updateBgModeBtn();
+          const label = this.state.lang === 'zh' ? next.zh : next.en;
+          this.showToast(`${this.t('toastBgMode')}${next.ico} ${label}`);
+        });
+      }
 
       document.getElementById('btn-random').addEventListener('click', () => {
         const games = this.getAllGames();
@@ -889,6 +1367,26 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
+    _updateBgModeBtn() {
+      const meta = BG_MODES.find((m) => m.id === this.state.bgMode) || BG_MODES[0];
+      const ico = document.getElementById('bg-mode-ico');
+      const lbl = document.getElementById('bg-mode-label');
+      if (ico) ico.textContent = meta.ico;
+      if (lbl) lbl.textContent = this.state.lang === 'zh' ? meta.zh : meta.en;
+    }
+
+    _syncBackdropTheme(gameOrTheme) {
+      if (!this.backdrop) return;
+      if (typeof gameOrTheme === 'string') {
+        this.backdrop.setTheme(gameOrTheme);
+        return;
+      }
+      if (gameOrTheme) {
+        const cat = this.getCatMeta(gameOrTheme.category);
+        this.backdrop.setTheme(gameOrTheme.theme || cat.theme);
+      }
+    }
+
     _stopHeroTimer() {
       if (this.heroTimer) {
         clearInterval(this.heroTimer);
@@ -900,11 +1398,13 @@
       this._renderSidebar();
       if (this.route === 'play' || this.route === 'preview') {
         this._stopHeroTimer();
+        if (this.backdrop) this.backdrop.setPaused(true);
         this.elViewDiscover.classList.add('hidden');
         this.elViewPlayer.classList.remove('hidden');
         if (this.route === 'play') this._renderPlayer();
         else this._renderPlayerPreview();
       } else {
+        if (this.backdrop) this.backdrop.setPaused(false);
         this.elViewPlayer.classList.add('hidden');
         this.elViewDiscover.classList.remove('hidden');
         this._renderDiscover();
@@ -1105,6 +1605,7 @@
         const slides = featured.length ? featured : allGames.slice(0, 5);
         if (this.heroIndex >= slides.length) this.heroIndex = 0;
         const feat = slides[this.heroIndex];
+        this._syncBackdropTheme(feat);
         const art = this.renderCoverArt(feat, this.getGameTitle(feat));
         const tags = (feat.tags || []).slice(0, 4);
         const navHtml = slides.length > 1
@@ -1119,6 +1620,7 @@
 
         this.elHero.innerHTML = `
           <div class="hero-card" id="hero-card-wrap">
+            <div class="hero-ambient-art" aria-hidden="true">${art}</div>
             <div>
               <div class="hero-top-row">
                 <div class="hero-eyebrow"><span class="pulse-dot"></span>${escapeHtml(this.t('heroFeaturedBadge'))} · ${escapeHtml(this.getCatLabel(feat.category))}</div>
@@ -1250,7 +1752,13 @@
 
     _bindGameCardEvents(container) {
       this._wireImageFallbacks(container);
+      const allGames = this.getAllGames();
       container.querySelectorAll('.game-tile[data-game-id]').forEach((card) => {
+        card.addEventListener('mouseenter', () => {
+          if (this.route === 'play') return;
+          const g = allGames.find((x) => x.id === card.dataset.gameId);
+          if (g) this._syncBackdropTheme(g);
+        });
         card.addEventListener('click', (e) => {
           const favBtn = e.target.closest('[data-fav-id]');
           if (favBtn) {
@@ -1368,6 +1876,7 @@
       this.state.plays[game.id] = (this.state.plays[game.id] || 0) + 1;
       this.state.recent = [game.id, ...this.state.recent.filter((id) => id !== game.id)].slice(0, 12);
       this.saveState();
+      this._syncBackdropTheme(game);
 
       this.elPreviewStage.classList.add('hidden');
       this.elIframe.classList.remove('hidden');
