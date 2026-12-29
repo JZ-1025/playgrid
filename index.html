@@ -3,418 +3,323 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PLAYGRID — 独立网页游戏大厅</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23ccff29'/%3E%3Crect x='4' y='4' width='9' height='9' rx='2' fill='%23090b12'/%3E%3Cpolygon points='15,15 24,19.5 15,24' fill='%23090b12'/%3E%3C/svg%3E" />
+  <title>PLAYGRID — 独立网页游戏商店</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23ffffff'/%3E%3Cpolygon points='10,7 22,14 10,21' fill='%230a0b0e'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Dynamic Living Arcade Background -->
-  <div class="bg-aurora" id="bg-aurora" aria-hidden="true">
-    <div class="aurora-ribbon ribbon-1"></div>
-    <div class="aurora-ribbon ribbon-2"></div>
-    <div class="aurora-ribbon ribbon-3"></div>
-    <div class="bg-light-beams"></div>
-    <canvas id="bg-canvas" class="bg-canvas"></canvas>
-    <div class="bg-grid-pattern"></div>
-    <div class="bg-grain"></div>
-    <div class="bg-vignette"></div>
+  <!-- Subtle Diffused Ambilight Backdrop (fed by active artwork, zero neon grid clutter) -->
+  <div class="ambient-wash" id="ambient-wash" aria-hidden="true">
+    <div class="ambient-wash-img" id="ambient-wash-img"></div>
+    <div class="ambient-wash-fade"></div>
   </div>
 
-  <div id="shell" class="shell">
-    <!-- Left Sidebar (CrazyGames / Poki inspired collapsible rail) -->
-    <aside id="sidebar" class="sidebar" aria-label="Navigation">
-      <div class="sidebar-head">
-        <a href="#/" class="brand" id="brand-link">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
-              <rect x="2.5" y="2.5" width="10" height="10" rx="2.5" fill="currentColor"/>
-              <rect x="15.5" y="2.5" width="10" height="10" rx="2.5" fill="currentColor" opacity="0.35"/>
-              <rect x="2.5" y="15.5" width="10" height="10" rx="2.5" fill="currentColor" opacity="0.35"/>
-              <polygon points="16.5,15.5 25.5,20.5 16.5,25.5" fill="#090b12"/>
-            </svg>
-          </span>
-          <span class="brand-text">
-            <strong>PLAYGRID</strong>
-            <small data-i18n="brandTag">ARCADE HUB</small>
-          </span>
-        </a>
-        <button id="btn-sidebar-toggle" class="rail-toggle" title="Toggle Sidebar" aria-label="Toggle Sidebar">
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <path d="M12.5 5l-5 5 5 5"/>
+  <!-- Minimal Floating Storefront Navigation -->
+  <header class="site-nav" id="site-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="#/" class="wordmark" id="brand-link" aria-label="PLAYGRID Home">
+          <svg class="wordmark-ico" viewBox="0 0 24 24" width="20" height="20" fill="none">
+            <rect x="2" y="2" width="8.5" height="8.5" rx="2" fill="currentColor"/>
+            <rect x="13.5" y="2" width="8.5" height="8.5" rx="2" fill="currentColor" opacity="0.32"/>
+            <rect x="2" y="13.5" width="8.5" height="8.5" rx="2" fill="currentColor" opacity="0.32"/>
+            <polygon points="14.5,13.5 22.5,17.75 14.5,22" fill="currentColor"/>
           </svg>
-        </button>
+          <span>PLAYGRID</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Main">
+          <button class="nav-link active" data-route="home" data-i18n="navDiscover">精选</button>
+          <button class="nav-link" data-route="browse" data-i18n="navBrowse">全部游戏</button>
+          <button class="nav-link" data-route="favorites">
+            <span data-i18n="navLibrary">收藏</span>
+            <span class="nav-count" id="badge-fav">0</span>
+          </button>
+          <button class="nav-link" data-route="recent">
+            <span data-i18n="navRecent">最近</span>
+            <span class="nav-count" id="badge-recent">0</span>
+          </button>
+        </nav>
       </div>
 
-      <nav class="nav-section">
-        <button class="nav-item active" data-route="home">
-          <span class="nav-ico">✦</span>
-          <span class="nav-label" data-i18n="navHome">发现大厅</span>
-        </button>
-        <button class="nav-item" data-route="recent">
-          <span class="nav-ico">◷</span>
-          <span class="nav-label" data-i18n="navRecent">最近游玩</span>
-          <span class="nav-badge" id="badge-recent">0</span>
-        </button>
-        <button class="nav-item" data-route="favorites">
-          <span class="nav-ico">♥</span>
-          <span class="nav-label" data-i18n="navFav">我的收藏</span>
-          <span class="nav-badge" id="badge-fav">0</span>
-        </button>
-      </nav>
-
-      <div class="nav-divider"></div>
-      <div class="nav-heading" data-i18n="navCategories">游戏分类</div>
-
-      <nav class="nav-section" id="category-nav"></nav>
-
-      <div class="sidebar-footer">
-        <button class="studio-pill" id="btn-open-studio-side">
-          <span class="nav-ico">＋</span>
-          <span class="nav-label" data-i18n="addGame">添加游戏</span>
-        </button>
-      </div>
-    </aside>
-
-    <!-- Main Workspace -->
-    <div class="main-wrap">
-      <!-- Top Header -->
-      <header class="topbar">
-        <button id="btn-mobile-menu" class="icon-pill mobile-only" aria-label="Menu">☰</button>
-
-        <div class="search-box">
-          <svg class="search-ico" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <div class="nav-right">
+        <div class="nav-search" id="nav-search">
+          <svg class="ico" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
             <circle cx="9" cy="9" r="5.5"/>
             <path d="M13.5 13.5L17 17"/>
           </svg>
-          <input id="search-input" type="search" autocomplete="off" data-i18n-placeholder="searchPlaceholder" placeholder="搜索游戏名称、标签或玩法… (按 / 聚焦)" />
+          <input id="search-input" type="search" autocomplete="off" data-i18n-placeholder="searchPlaceholder" placeholder="搜索游戏…" />
           <kbd class="kbd-hint">/</kbd>
         </div>
 
-        <div class="topbar-actions">
-          <button id="btn-profile" class="action-pill ghost profile-pill" data-i18n-title="profileTip" title="Player Passport & Achievements">
-            <span class="profile-crest">✦</span>
-            <span id="profile-pill-text">Lv.1 · 0/20</span>
-          </button>
+        <button id="btn-profile" class="nav-pill" data-i18n-title="profileTip" title="Player Passport">
+          <svg class="ico" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+            <path d="M10 2.5l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z"/>
+          </svg>
+          <span id="profile-pill-text">Lv.1 · 0/20</span>
+        </button>
 
-          <button id="btn-bg-mode" class="action-pill ghost" data-i18n-title="bgModeTip" title="Switch Background Theme">
-            <span id="bg-mode-ico">🌌</span>
-            <span class="hide-sm" id="bg-mode-label">霓虹街机</span>
-          </button>
+        <button id="btn-random" class="nav-icon-btn" data-i18n-title="randomTip" title="Surprise Me" aria-label="Surprise Me">
+          <svg class="ico" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 3.5h2.5v2.5M14.5 16.5h2.5V14M3 6h3.2c1.4 0 2.3.8 3.2 2.2l1.2 1.8c.9 1.4 1.8 2.2 3.2 2.2H17M3 14h3.2c1.4 0 2.3-.8 3.2-2.2l1.2-1.8c.9-1.4 1.8-2.2 3.2-2.2H17"/>
+          </svg>
+        </button>
 
-          <button id="btn-sfx" class="icon-pill" data-i18n-title="sfxTip" title="Toggle Console UI Sound" aria-label="Toggle UI Sound">
-            <span id="sfx-ico">🔊</span>
-          </button>
+        <button id="btn-sfx" class="nav-icon-btn" data-i18n-title="sfxTip" title="Toggle UI Sound" aria-label="Toggle UI Sound">
+          <svg id="sfx-ico-on" class="ico" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.5 8h3l4-3.5v11l-4-3.5h-3z"/>
+            <path d="M13.5 7.2a4 4 0 0 1 0 5.6M15.8 5a7 7 0 0 1 0 10"/>
+          </svg>
+          <svg id="sfx-ico-off" class="ico hidden" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.5 8h3l4-3.5v11l-4-3.5h-3z"/>
+            <path d="M13.5 8l4 4m0-4l-4 4"/>
+          </svg>
+        </button>
 
-          <button id="btn-random" class="action-pill ghost" data-i18n-title="randomTip">
-            <span>🎲</span>
-            <span class="hide-sm" data-i18n="randomGame">手气不错</span>
-          </button>
+        <button id="btn-lang" class="nav-text-btn" title="Switch Language">
+          <span id="lang-label">EN</span>
+        </button>
 
-          <button id="btn-lang" class="action-pill ghost" title="Switch Language">
-            <span id="lang-label">EN</span>
-          </button>
+        <button id="btn-open-studio" class="nav-icon-btn" data-i18n-title="addGame" title="Add Game" aria-label="Add Game">
+          <svg class="ico" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <path d="M10 4v12M4 10h12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
 
-          <button id="btn-open-studio" class="action-pill primary">
-            <span>＋</span>
-            <span data-i18n="addGame">添加游戏</span>
-          </button>
-        </div>
-      </header>
+  <!-- VIEW 1: EDITORIAL STOREFRONT -->
+  <main id="view-discover" class="store-view">
+    <!-- Full-Bleed Edge-to-Edge Cinema Billboard -->
+    <section id="hero-slot" class="billboard-slot"></section>
 
-      <!-- VIEW 1: DISCOVER / CATALOG HOME -->
-      <main id="view-discover" class="view">
-        <!-- Full-Bleed Cinema Hero Spotlight -->
-        <section id="hero-slot" class="hero-slot"></section>
+    <div class="store-container">
+      <!-- Curated Editorial Rows (shown on clean Home) -->
+      <section id="editorial-rows" class="editorial-rows"></section>
 
-        <!-- Curated Editorial Showcase Shelves (shown on clean Home) -->
-        <section id="curated-shelves" class="curated-shelves"></section>
-
-        <!-- Filter Bar -->
-        <section class="toolbar-row">
-          <div class="toolbar-left">
-            <h2 id="section-title" class="section-title">探索游戏</h2>
-            <span id="section-count" class="section-count">0</span>
+      <!-- Complete Catalog / Filtered View -->
+      <section class="catalog-section" id="catalog-section">
+        <div class="catalog-header">
+          <div class="catalog-title-wrap">
+            <h2 id="section-title" class="section-heading">全部游戏</h2>
+            <span id="section-count" class="section-meta">20</span>
           </div>
-          <div class="toolbar-right">
-            <label class="blueprint-toggle" id="blueprint-toggle-wrap" title="预览空位排版效果">
-              <input type="checkbox" id="toggle-blueprint" checked />
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-              <span data-i18n="blueprintToggle">预览占位展位</span>
-            </label>
-            <select id="sort-select" class="sort-select" aria-label="Sort">
-              <option value="featured" data-i18n="sortFeatured">推荐排序</option>
+          <div class="catalog-tools">
+            <select id="sort-select" class="minimal-select" aria-label="Sort">
+              <option value="featured" data-i18n="sortFeatured">精选排序</option>
               <option value="newest" data-i18n="sortNewest">最新上架</option>
               <option value="popular" data-i18n="sortPopular">最多游玩</option>
-              <option value="az" data-i18n="sortAZ">名称 A-Z</option>
+              <option value="az" data-i18n="sortAZ">名称 A–Z</option>
             </select>
           </div>
-        </section>
-
-        <!-- Category Quick Chips (mobile/horizontal quick filter) -->
-        <div id="chip-strip" class="chip-strip"></div>
-
-        <!-- Bento Mosaic Game Grid -->
-        <section id="game-grid" class="bento-grid" aria-live="polite"></section>
-
-        <!-- Empty State (shown for empty search/favorites/recent or when blueprint disabled) -->
-        <section id="empty-state" class="empty-state hidden"></section>
-
-        <!-- Footer -->
-        <footer class="site-footer">
-          <div class="footer-left">
-            <strong class="footer-brand">PLAYGRID</strong>
-            <span data-i18n="footerNote">纯静态小游戏聚合站 · 零依赖 · 随时一键部署上线</span>
-          </div>
-          <div class="footer-right">
-            <button class="text-link" id="btn-footer-studio" data-i18n="manageCatalog">管理游戏清单</button>
-            <button class="text-link" id="btn-footer-preview" data-i18n="previewPlayer">预览影院播放器</button>
-          </div>
-        </footer>
-      </main>
-
-      <!-- VIEW 2: THEATER GAME PLAYER -->
-      <main id="view-player" class="view hidden">
-        <div class="player-breadcrumb">
-          <button id="btn-back-home" class="back-pill">
-            <span>←</span>
-            <span data-i18n="backHome">返回大厅</span>
-          </button>
-          <span class="crumb-sep">/</span>
-          <span id="player-crumb-cat" class="crumb-cat"></span>
-          <span class="crumb-sep">/</span>
-          <span id="player-crumb-title" class="crumb-title"></span>
         </div>
 
-        <div id="player-layout" class="player-layout">
-          <div class="player-main">
-            <!-- Game Stage Frame with YouTube-style Ambient Halo -->
-            <div class="stage-frame">
-              <div id="stage-ambient-glow" class="stage-ambient-glow" aria-hidden="true"></div>
-              <div id="stage-box" class="stage-box">
-              <iframe
-                id="game-iframe"
-                class="game-iframe"
-                title="Game Viewport"
-                allow="autoplay; fullscreen; gamepad"
-              ></iframe>
+        <!-- Minimal Underline Category Tabs -->
+        <div id="chip-strip" class="filter-tabs" role="tablist"></div>
 
-              <!-- Smooth loading shimmer during direct launch -->
-              <div id="stage-loader" class="stage-loader hidden" aria-hidden="true">
-                <div class="stage-loader-spinner"></div>
-                <span data-i18n="loadingGame">正在加载游戏…</span>
-              </div>
+        <!-- Clean Poster Grid -->
+        <div id="game-grid" class="poster-grid" aria-live="polite"></div>
 
-              <!-- Interactive Preview Mock Screen (when inspecting Theater Player before adding games) -->
-              <div id="preview-stage" class="preview-stage hidden">
-                <div class="preview-stage-inner">
-                  <div class="preview-pulse-ring"></div>
-                  <div class="preview-badge" data-i18n="previewBadge">THEATER PLAYER PREVIEW</div>
-                  <h2 data-i18n="previewHeading">影院游玩容器已就绪</h2>
-                  <p data-i18n="previewDesc">你的任何 HTML5 / Canvas / Godot Web / Unity WebGL 游戏都会在这里丝滑运行，自动支持全屏、影院模式、一键重启与键盘焦点接管。</p>
-                  <div class="preview-actions">
-                    <button id="btn-preview-add" class="action-pill primary">＋ <span data-i18n="addGameNow">现在导入第一款游戏</span></button>
-                    <button id="btn-preview-fs" class="action-pill ghost">⛶ <span data-i18n="testFullscreen">测试全屏效果</span></button>
-                  </div>
-                </div>
-              </div>
+        <!-- Empty State -->
+        <div id="empty-state" class="empty-state hidden"></div>
+      </section>
 
-              <!-- Click-to-play focus curtain for loaded games -->
-              <div id="play-curtain" class="play-curtain hidden">
-                <div class="curtain-bg" id="curtain-bg"></div>
-                <div class="curtain-content">
-                  <div class="curtain-title" id="curtain-title"></div>
-                  <button id="btn-launch-iframe" class="launch-btn">
-                    <span class="launch-tri">▶</span>
-                    <span data-i18n="playNow">立即开玩</span>
-                  </button>
-                  <div id="curtain-server-note" class="curtain-server-note hidden"></div>
-                </div>
-              </div>
-              </div>
-            </div>
-
-            <!-- Control Dock (CrazyGames style bar below stage) -->
-            <div class="player-dock">
-              <div class="dock-left">
-                <div class="dock-avatar" id="dock-avatar"></div>
-                <div>
-                  <h1 class="dock-title" id="dock-title"></h1>
-                  <div class="dock-meta">
-                    <span id="dock-author"></span>
-                    <span>·</span>
-                    <span id="dock-plays"></span>
-                  </div>
-                </div>
-              </div>
-              <div class="dock-controls">
-                <button id="btn-fav" class="dock-btn" data-i18n-title="favoriteBtn" title="Favorite">
-                  <span id="fav-heart">♡</span>
-                  <span class="hide-sm" id="fav-label" data-i18n="favoriteBtn">收藏</span>
-                </button>
-                <button id="btn-reload-game" class="dock-btn" data-i18n-title="restartGame" title="Restart">↻</button>
-                <button id="btn-theater" class="dock-btn" data-i18n-title="theaterMode" title="Theater Mode">▭</button>
-                <button id="btn-fullscreen" class="dock-btn accent" data-i18n-title="fullscreen" title="Fullscreen">⛶</button>
-              </div>
-            </div>
-
-            <!-- Game Info & Controls Sheet -->
-            <div class="info-grid">
-              <div class="info-card">
-                <h3 data-i18n="aboutGame">关于这款游戏</h3>
-                <p id="info-desc" class="info-desc"></p>
-                <div id="info-tags" class="tag-list"></div>
-              </div>
-              <div class="info-card">
-                <h3 data-i18n="controlsTitle">操作方式</h3>
-                <div id="info-controls" class="controls-list"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Up-Next Rail -->
-          <aside class="player-rail">
-            <div class="rail-header">
-              <h3 data-i18n="upNext">更多推荐</h3>
-            </div>
-            <div id="related-grid" class="related-grid"></div>
-          </aside>
+      <!-- Clean Minimal Storefront Footer -->
+      <footer class="store-footer">
+        <div class="footer-left">
+          <span class="footer-logo">PLAYGRID</span>
+          <span class="footer-sep">·</span>
+          <span data-i18n="footerNote">纯静态原创游戏集合 · 即点即玩 · 零广告零依赖</span>
         </div>
-      </main>
+        <div class="footer-right">
+          <button class="footer-link" id="btn-footer-studio" data-i18n="manageCatalog">管理与导入游戏</button>
+          <button class="footer-link" id="btn-footer-passport" data-i18n="profileTitle">玩家档案与成就</button>
+        </div>
+      </footer>
     </div>
-  </div>
+  </main>
 
-  <!-- STUDIO MODAL: Add Game (Drop HTML / Register Folder / Export catalog.js) -->
+  <!-- VIEW 2: CINEMA SCREENING ROOM (GAME PLAYER) -->
+  <main id="view-player" class="player-view hidden">
+    <div class="player-container" id="player-layout">
+      <!-- Minimal Top Control Bar -->
+      <div class="player-topbar">
+        <div class="player-topbar-left">
+          <button id="btn-back-home" class="back-btn">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.5 5l-5 5 5 5"/>
+            </svg>
+            <span data-i18n="backHome">返回商店</span>
+          </button>
+          <div class="player-crumb">
+            <span id="player-crumb-cat" class="crumb-cat"></span>
+            <span class="crumb-sep">/</span>
+            <span id="player-crumb-title" class="crumb-title"></span>
+          </div>
+        </div>
+
+        <div class="player-actions">
+          <button id="btn-fav" class="tool-btn" data-i18n-title="favoriteBtn" title="Save">
+            <svg id="fav-svg" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+              <path d="M10 16.5s-6.2-3.9-7.3-7.7C2 6.3 3.8 4 6.2 4c1.6 0 2.9.9 3.8 2.2C10.9 4.9 12.2 4 13.8 4 16.2 4 18 6.3 17.3 8.8 16.2 12.6 10 16.5 10 16.5z"/>
+            </svg>
+            <span id="fav-label" data-i18n="favoriteBtn">收藏</span>
+          </button>
+          <button id="btn-reload-game" class="tool-btn icon-only" data-i18n-title="restartGame" title="Restart" aria-label="Restart">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 10a6 6 0 1 1-1.7-4.2L16 7.5M16 3.5v4h-4"/>
+            </svg>
+          </button>
+          <button id="btn-theater" class="tool-btn icon-only" data-i18n-title="theaterMode" title="Wide Mode" aria-label="Wide Mode">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+              <rect x="2.5" y="4.5" width="15" height="11" rx="2"/>
+            </svg>
+          </button>
+          <button id="btn-fullscreen" class="tool-btn primary-light" data-i18n-title="fullscreen" title="Fullscreen">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/>
+            </svg>
+            <span class="hide-sm" data-i18n="fullscreen">全屏</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cinema 16:9 Stage Floating in Diffused Poster Ambilight -->
+      <div class="stage-frame">
+        <div id="stage-ambient-glow" class="stage-ambient-glow" aria-hidden="true"></div>
+        <div id="stage-box" class="stage-box">
+          <iframe
+            id="game-iframe"
+            class="game-iframe"
+            title="Game Viewport"
+            allow="autoplay; fullscreen; gamepad"
+          ></iframe>
+
+          <div id="stage-loader" class="stage-loader hidden" aria-hidden="true">
+            <div class="stage-loader-spinner"></div>
+            <span data-i18n="loadingGame">正在载入…</span>
+          </div>
+
+          <!-- Only shown for local file:// server-required Godot exports -->
+          <div id="play-curtain" class="play-curtain hidden">
+            <div class="curtain-bg" id="curtain-bg"></div>
+            <div class="curtain-content">
+              <div class="curtain-title" id="curtain-title"></div>
+              <button id="btn-launch-iframe" class="btn-white">
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><polygon points="3,2 14,8 3,14"/></svg>
+                <span data-i18n="playNow">立即游玩</span>
+              </button>
+              <div id="curtain-server-note" class="curtain-server-note hidden"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editorial Game Details Sheet -->
+      <div class="player-meta-sheet">
+        <div class="sheet-main">
+          <div class="sheet-title-row">
+            <h1 id="dock-title" class="sheet-title"></h1>
+            <span id="dock-subtitle" class="sheet-subtitle"></span>
+          </div>
+          <div class="sheet-byline">
+            <span id="dock-author"></span>
+            <span class="dot">·</span>
+            <span id="dock-plays"></span>
+          </div>
+          <p id="info-desc" class="sheet-desc"></p>
+        </div>
+
+        <div class="sheet-controls">
+          <div class="sheet-kicker" data-i18n="controlsTitle">操作方式</div>
+          <div id="info-controls" class="controls-list"></div>
+          <div id="info-tags" class="sheet-tags"></div>
+        </div>
+      </div>
+
+      <!-- Spacious Horizontal "More Like This" Poster Strip -->
+      <section class="more-section">
+        <div class="more-head">
+          <h3 data-i18n="upNext">继续探索</h3>
+        </div>
+        <div id="related-grid" class="poster-grid compact-4"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- STUDIO MODAL: Add & Export Games -->
   <div id="studio-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="studio-title">
     <div class="modal-backdrop" id="studio-backdrop"></div>
     <div class="modal-panel">
       <div class="modal-head">
         <div>
           <span class="modal-eyebrow">PLAYGRID STUDIO</span>
-          <h2 id="studio-title" data-i18n="studioTitle">添加与管理小游戏</h2>
+          <h2 id="studio-title" data-i18n="studioTitle">添加与管理游戏</h2>
         </div>
-        <button id="btn-close-studio" class="icon-pill" aria-label="Close">✕</button>
+        <button id="btn-close-studio" class="nav-icon-btn" aria-label="Close">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M5 5l10 10M15 5L5 15"/>
+          </svg>
+        </button>
       </div>
 
       <div class="studio-tabs">
-        <button class="tab-btn active" data-tab="drop" data-i18n="tabDrop">导入单个 HTML 游戏</button>
-        <button class="tab-btn" data-tab="folder" data-i18n="tabFolder">登记本地游戏目录</button>
-        <button class="tab-btn" data-tab="manage" data-i18n="tabManage">清单与导出部署</button>
+        <button class="tab-btn active" data-tab="drop" data-i18n="tabDrop">导入单个 HTML</button>
+        <button class="tab-btn" data-tab="folder" data-i18n="tabFolder">登记目录游戏</button>
+        <button class="tab-btn" data-tab="manage" data-i18n="tabManage">清单与导出</button>
       </div>
 
-      <!-- TAB 1: Drop single .html file (Instant local play + IndexedDB save) -->
       <div id="tab-drop" class="tab-pane active">
         <div id="dropzone" class="dropzone">
           <input type="file" id="file-html-input" accept=".html,.htm" hidden />
-          <div class="drop-icon">⬇</div>
-          <div class="drop-title" data-i18n="dropTitle">把任意 .html 小游戏拖到这里，或点击选择</div>
-          <div class="drop-sub" data-i18n="dropSub">支持即刻在大厅中生成卡片并游玩（保存在浏览器本地，无需配置服务器）</div>
+          <div class="drop-title" data-i18n="dropTitle">拖入任意 .html 游戏文件，或点击选择</div>
+          <div class="drop-sub" data-i18n="dropSub">保存在浏览器本地，即刻生成独立商店页面</div>
           <div id="drop-file-pill" class="drop-file-pill hidden"></div>
         </div>
-
         <form id="form-drop" class="studio-form">
           <div class="form-row">
-            <label>
-              <span data-i18n="fieldTitle">游戏名称</span>
-              <input id="drop-title" type="text" required placeholder="例如：星际弹珠 / Neon Drift" />
-            </label>
-            <label>
-              <span data-i18n="fieldCategory">分类</span>
-              <select id="drop-cat"></select>
-            </label>
+            <label><span data-i18n="fieldTitle">游戏名称</span><input id="drop-title" type="text" required placeholder="例如：Neon Drift" /></label>
+            <label><span data-i18n="fieldCategory">分类</span><select id="drop-cat"></select></label>
           </div>
           <div class="form-row">
-            <label>
-              <span data-i18n="fieldSize">卡片尺寸</span>
-              <select id="drop-size">
-                <option value="1x1">标准卡片 (1×1)</option>
-                <option value="2x1">宽幅横卡 (2×1)</option>
-                <option value="2x2">精选大卡 (2×2)</option>
-              </select>
-            </label>
-            <label>
-              <span data-i18n="fieldAuthor">作者</span>
-              <input id="drop-author" type="text" placeholder="Your Name" />
-            </label>
+            <label><span data-i18n="fieldAuthor">作者</span><input id="drop-author" type="text" placeholder="Your Name" /></label>
+            <label><span data-i18n="fieldCover">自定义封面图（可选）</span><input id="drop-cover" type="file" accept="image/*" /></label>
           </div>
-          <label>
-            <span data-i18n="fieldDesc">简介</span>
-            <input id="drop-desc" type="text" placeholder="一句话介绍玩法或亮点…" />
-          </label>
-          <div class="form-row">
-            <label>
-              <span data-i18n="fieldControls">按键说明（逗号分隔）</span>
-              <input id="drop-controls" type="text" placeholder="WASD 移动, Mouse 瞄准, Space 冲刺" />
-            </label>
-            <label>
-              <span data-i18n="fieldCover">自定义封面图（可选）</span>
-              <input id="drop-cover" type="file" accept="image/*" />
-            </label>
-          </div>
+          <label><span data-i18n="fieldDesc">一句话简介</span><input id="drop-desc" type="text" placeholder="介绍核心玩法…" /></label>
+          <label><span data-i18n="fieldControls">按键说明（逗号分隔）</span><input id="drop-controls" type="text" placeholder="WASD 移动, Mouse 瞄准, Space 冲刺" /></label>
           <div class="form-actions">
-            <button type="submit" class="action-pill primary" data-i18n="btnImportPlay">导入并上架大厅</button>
+            <button type="submit" class="btn-white" data-i18n="btnImportPlay">导入并上架</button>
           </div>
         </form>
       </div>
 
-      <!-- TAB 2: Register folder-based game (e.g. games/my-game/index.html) -->
       <div id="tab-folder" class="tab-pane hidden">
-        <p class="pane-tip" data-i18n="folderTip">适合多文件游戏（HTML + JS + CSS / Godot / Unity WebGL）：把游戏文件夹放进 <code>games/</code> 目录，然后在这里填写入口路径。</p>
+        <p class="pane-tip" data-i18n="folderTip">适合多文件游戏：将游戏文件夹放进 <code>games/</code> 目录后填写相对路径。</p>
         <form id="form-folder" class="studio-form">
           <div class="form-row">
-            <label>
-              <span data-i18n="fieldTitle">游戏名称</span>
-              <input id="folder-title" type="text" required placeholder="例如：UMBRA" />
-            </label>
-            <label>
-              <span data-i18n="fieldPath">入口路径 (相对网址)</span>
-              <input id="folder-url" type="text" required placeholder="games/my-game/index.html" />
-            </label>
+            <label><span data-i18n="fieldTitle">游戏名称</span><input id="folder-title" type="text" required placeholder="例如：UMBRA" /></label>
+            <label><span data-i18n="fieldPath">入口路径</span><input id="folder-url" type="text" required placeholder="games/my-game/index.html" /></label>
           </div>
           <div class="form-row">
-            <label>
-              <span data-i18n="fieldCategory">分类</span>
-              <select id="folder-cat"></select>
-            </label>
-            <label>
-              <span data-i18n="fieldSize">卡片尺寸</span>
-              <select id="folder-size">
-                <option value="1x1">标准卡片 (1×1)</option>
-                <option value="2x1">宽幅横卡 (2×1)</option>
-                <option value="2x2">精选大卡 (2×2)</option>
-              </select>
-            </label>
+            <label><span data-i18n="fieldCategory">分类</span><select id="folder-cat"></select></label>
+            <label><span data-i18n="fieldAuthor">作者</span><input id="folder-author" type="text" placeholder="Your Name" /></label>
           </div>
-          <div class="form-row">
-            <label>
-              <span data-i18n="fieldAuthor">作者</span>
-              <input id="folder-author" type="text" placeholder="Your Name" />
-            </label>
-            <label>
-              <span data-i18n="fieldTags">标签（逗号分隔）</span>
-              <input id="folder-tags" type="text" placeholder="解谜, 创意, 独立" />
-            </label>
-          </div>
-          <label>
-            <span data-i18n="fieldDesc">简介</span>
-            <input id="folder-desc" type="text" placeholder="一句话介绍这款游戏…" />
-          </label>
-          <label>
-            <span data-i18n="fieldControls">按键说明（逗号分隔）</span>
-            <input id="folder-controls" type="text" placeholder="WASD 移动, Space 冲刺, 鼠标拖拽" />
-          </label>
+          <label><span data-i18n="fieldDesc">一句话简介</span><input id="folder-desc" type="text" placeholder="介绍核心玩法…" /></label>
+          <label><span data-i18n="fieldTags">标签（逗号分隔）</span><input id="folder-tags" type="text" placeholder="解谜, 独立" /></label>
+          <label><span data-i18n="fieldControls">按键说明（逗号分隔）</span><input id="folder-controls" type="text" placeholder="WASD 移动, Space 冲刺" /></label>
           <div class="form-actions">
-            <button type="submit" class="action-pill primary" data-i18n="btnRegisterGame">登记到大厅</button>
+            <button type="submit" class="btn-white" data-i18n="btnRegisterGame">登记到商店</button>
           </div>
         </form>
       </div>
 
-      <!-- TAB 3: Manage & Export catalog.js -->
       <div id="tab-manage" class="tab-pane hidden">
         <div class="manage-toolbar">
-          <p class="pane-tip" data-i18n="manageTip">将本地登记的游戏导出为 <code>catalog.js</code>，直接替换网站根目录文件即可部署到 GitHub Pages / Vercel / Cloudflare Pages。</p>
+          <p class="pane-tip" data-i18n="manageTip">导出 <code>catalog.js</code> 替换站点根目录即可部署更新。</p>
           <div class="manage-btns">
-            <button id="btn-export-catalog" class="action-pill primary">⬇ <span data-i18n="exportCatalog">下载 catalog.js</span></button>
-            <button id="btn-copy-catalog" class="action-pill ghost">⧉ <span data-i18n="copyCatalog">复制代码</span></button>
+            <button id="btn-export-catalog" class="btn-white" data-i18n="exportCatalog">下载 catalog.js</button>
+            <button id="btn-copy-catalog" class="btn-glass" data-i18n="copyCatalog">复制代码</button>
           </div>
         </div>
         <div id="manage-list" class="manage-list"></div>
@@ -431,13 +336,17 @@
           <span class="modal-eyebrow">PLAYGRID PASSPORT</span>
           <h2 id="profile-modal-title" data-i18n="profileTitle">玩家档案与成就</h2>
         </div>
-        <button id="btn-close-profile" class="icon-pill" aria-label="Close">✕</button>
+        <button id="btn-close-profile" class="nav-icon-btn" aria-label="Close">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M5 5l10 10M15 5L5 15"/>
+          </svg>
+        </button>
       </div>
       <div id="profile-body" class="profile-body"></div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
+  <!-- Minimal Toast -->
   <div id="toast" class="toast hidden" role="status"></div>
 
   <script src="catalog.js"></script>
